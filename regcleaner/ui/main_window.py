@@ -217,8 +217,10 @@ class ScanPage(QWidget):
         self._busy(True, "جارٍ الفحص…")
 
         def job(report):
-            return run_scan(ids, lambda cid, n: report(
-                f"جارٍ فحص: {CATEGORY_BY_ID[cid].title} — وُجد حتى الآن {n}"))
+            errors: list[tuple[str, str]] = []
+            issues = run_scan(ids, lambda cid, n: report(
+                f"جارٍ فحص: {CATEGORY_BY_ID[cid].title} — وُجد حتى الآن {n}"), errors)
+            return issues, errors
 
         self.worker = Worker(job, self)
         self.worker.progress.connect(self.status.setText)
@@ -226,14 +228,23 @@ class ScanPage(QWidget):
         self.worker.failed.connect(self._failed)
         self.worker.start()
 
-    def _scan_done(self, issues: list[Issue]) -> None:
+    def _scan_done(self, result: tuple[list[Issue], list[tuple[str, str]]]) -> None:
+        """Shows the scan result; a category whose scanner failed is named, so its
+        silence is never mistaken for a clean result."""
+        issues, errors = result
         self.worker = None
         self.issues = issues
         self._fill_tree()
-        self._busy(False, "اكتمل الفحص.")
+        failed = "، ".join(CATEGORY_BY_ID[cid].title for cid, _ in errors)
+        self._busy(False, f"اكتمل الفحص، وتعذّر فحص: {failed}." if errors else "اكتمل الفحص.")
         self._update_summary()
         if not issues:
-            self.summary.setText("لم يُعثر على مشكلات. الريجستري سليم في الفئات المفحوصة.")
+            self.summary.setText("لم يُعثر على مشكلات في الفئات التي فُحصت."
+                                 if errors else "لم يُعثر على مشكلات. الريجستري سليم في الفئات المفحوصة.")
+        if errors:
+            QMessageBox.warning(self, "تعذّر فحص بعض الفئات",
+                                "لم تُفحص هذه الفئات بسبب خطأ، فلا تعني قلة نتائجها أنها سليمة:\n\n"
+                                + "\n".join(f"• {CATEGORY_BY_ID[cid].title}: {msg}" for cid, msg in errors[:10]))
 
     def _fill_tree(self) -> None:
         self.tree.blockSignals(True)

@@ -46,13 +46,27 @@ _NEVER_DELETE_EXACT = {
 }
 
 
+# The only roots the scanners work in. Anything else (HKCR, HKU, …) is refused
+# outright: HKCR is a merged view of both Classes hives and HKU holds every
+# user's hive, and neither has its own entry in ``_PROTECTED`` above.
+_ALLOWED_ROOTS = {"HKLM", "HKCU"}
+
+
 def is_protected(ref: KeyRef, deleting_key: bool) -> bool:
     """Return True when deleting ``ref`` (the key itself, or a value inside it
-    when ``deleting_key`` is False) must be refused."""
+    when ``deleting_key`` is False) must be refused.
+
+    Fails closed: a root outside ``_ALLOWED_ROOTS`` or an empty path is always
+    protected, so a scanner bug cannot reach an unguarded hive.
+    """
+    if ref.root.upper() not in _ALLOWED_ROOTS:
+        return True
     path = ref.path.lower().rstrip("\\")
+    if not path:
+        return True
     if deleting_key and path in _NEVER_DELETE_EXACT:
         return True
-    for prefix in _PROTECTED.get(ref.root, []):
+    for prefix in _PROTECTED.get(ref.root.upper(), []):
         p = prefix.lower()
         if path == p or path.startswith(p + "\\"):
             return True

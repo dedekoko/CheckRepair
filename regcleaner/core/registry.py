@@ -117,6 +117,31 @@ def counts(ref: KeyRef) -> tuple[int, int] | None:
         return None
 
 
+def get_value_raw(ref: KeyRef, name: str) -> tuple[object, int] | None:
+    """Return ``(data, type)`` of value ``name`` exactly as stored, or ``None`` if missing."""
+    try:
+        with open_key(ref) as h:
+            data, kind = winreg.QueryValueEx(h, name)
+            return data, kind
+    except OSError:
+        return None
+
+
+def set_value_if_absent(ref: KeyRef, name: str, data: object, kind: int) -> bool:
+    """Write value ``name`` only when it does not exist now; create the key if needed.
+
+    Used by restore: a value the user (or a program) set again after the fix is
+    newer than the backup and must not be overwritten. Returns True if written,
+    False if the value already exists. Raises ``OSError`` on failure.
+    """
+    if get_value_raw(ref, name) is not None:
+        return False
+    with winreg.CreateKeyEx(ROOTS[ref.root], ref.path, 0,
+                            winreg.KEY_SET_VALUE | VIEW_FLAGS[ref.view]) as h:
+        winreg.SetValueEx(h, name, 0, kind, data)
+    return True
+
+
 def delete_value(ref: KeyRef, name: str) -> None:
     """Delete one value. Raises ``OSError`` on failure."""
     with open_key(ref, write=True) as h:
