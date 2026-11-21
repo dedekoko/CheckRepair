@@ -9,6 +9,7 @@ from __future__ import annotations
 import ctypes
 from ctypes import wintypes
 
+from .i18n import t
 from .models import Finding
 
 LOW_AVAILABLE_RATIO = 0.10  # أقل من 10% متاحة وقت الفحص = احتمال متوسط
@@ -57,8 +58,8 @@ def analyze_memory(stats: dict[str, int]) -> tuple[list[Finding], dict[str, obje
     avail = stats.get("avail_phys", 0)
     gib = 1024 ** 3
     facts: dict[str, object] = {
-        "الذاكرة الفعلية": f"{total / gib:.1f} جيجابايت",
-        "المتاح لحظة الفحص": f"{avail / gib:.1f} جيجابايت",
+        t("memory.fact_total"): t("memory.gib", value=f"{total / gib:.1f}"),
+        t("memory.fact_available"): t("memory.gib", value=f"{avail / gib:.1f}"),
     }
     if total <= 0:
         return [], facts
@@ -70,12 +71,9 @@ def analyze_memory(stats: dict[str, int]) -> tuple[list[Finding], dict[str, obje
         category="memory",
         severity="medium",
         confidence="متوسطة",
-        title="الذاكرة المتاحة منخفضة وقت الفحص",
-        explanation=(
-            "لقطة واحدة فقط، فقد تكون مؤقتة بسبب برنامج ثقيل. تكرارها في أحداث نفاد الموارد "
-            "يرفع الثقة."
-        ),
-        suggestion="أغلق البرامج الثقيلة وأعد الفحص. لم يُغيَّر أي إعداد.",
-        evidence=[f"المتاح {avail / total:.0%} من {total / gib:.1f} جيجابايت"],
+        title=t("memory.low.title"),
+        explanation=t("memory.low.explanation"),
+        suggestion=t("memory.low.suggestion"),
+        evidence=[t("memory.low.evidence", ratio=f"{avail / total:.0%}", total=f"{total / gib:.1f}")],
     )
     return [finding], facts

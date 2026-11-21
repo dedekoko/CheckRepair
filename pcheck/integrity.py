@@ -12,6 +12,7 @@ import os
 import subprocess
 from typing import Callable
 
+from .i18n import t
 from .models import Finding
 
 # المسارات نسبيةً إلى System32: powershell.exe الافتراضي موجود في مجلد WindowsPowerShell\v1.0
@@ -89,16 +90,16 @@ def analyze_binary(info: dict[str, object]) -> list[Finding]:
                 category="integrity",
                 severity="critical",
                 confidence="مرتفعة",
-                title=f"{name} مفقود من System32",
-                explanation="ملف أساسي للنظام غير موجود في المسار المتوقع، وهذا يفسّر فشل تشغيل cmd أو PowerShell.",
-                suggestion="شغّل sfc /scannow من موجّه مدير بعد موافقتك. لم يُنفَّذ شيء.",
+                title=t("integrity.missing.title", name=name),
+                explanation=t("integrity.missing.explanation"),
+                suggestion=t("integrity.missing.suggestion"),
                 evidence=[str(info.get("path"))],
             )
         ]
     findings: list[Finding] = []
     status = str(info.get("status", ""))
     signer = str(info.get("signer", ""))
-    evidence = [f"{info.get('path')} | الحجم {info.get('size')} بايت | SHA-256 {info.get('sha256')}"]
+    evidence = [t("integrity.evidence_file", path=info.get("path"), size=info.get("size"), sha256=info.get("sha256"))]
     if status and status != "Valid":
         findings.append(
             Finding(
@@ -106,10 +107,10 @@ def analyze_binary(info: dict[str, object]) -> list[Finding]:
                 category="integrity",
                 severity="high",
                 confidence="متوسطة",
-                title=f"التوقيع الرقمي لـ {name} ليس صالحًا ({status})",
-                explanation="الملف تغيّر بعد التوقيع أو توقيعه تالف، وهذا يحتاج تحققًا قبل الاعتماد عليه.",
-                suggestion="شغّل sfc /scannow بعد موافقتك. لم يُستبدل أي ملف.",
-                evidence=evidence + [f"حالة التوقيع: {status}"],
+                title=t("integrity.sig_invalid.title", name=name, status=status),
+                explanation=t("integrity.sig_invalid.explanation"),
+                suggestion=t("integrity.sig_invalid.suggestion"),
+                evidence=evidence + [t("integrity.evidence_signature", status=status)],
             )
         )
     elif signer and "microsoft" not in signer.lower():
@@ -119,10 +120,10 @@ def analyze_binary(info: dict[str, object]) -> list[Finding]:
                 category="integrity",
                 severity="high",
                 confidence="مرتفعة",
-                title=f"{name} موقّع من جهة غير Microsoft",
-                explanation="ملفات ويندوز الأساسية موقّعة من Microsoft. توقيع غيرها يعني أن الملف مستبدل.",
-                suggestion="لا تشغّل هذا الملف. راجع مصدره بعد موافقتك.",
-                evidence=evidence + [f"الموقّع: {signer}"],
+                title=t("integrity.foreign_signer.title", name=name),
+                explanation=t("integrity.foreign_signer.explanation"),
+                suggestion=t("integrity.foreign_signer.suggestion"),
+                evidence=evidence + [t("integrity.evidence_signer", signer=signer)],
             )
         )
     return findings
@@ -138,5 +139,9 @@ def run_integrity_checks(system_root: str, runner=subprocess.run) -> tuple[list[
     for name, relative in BINARIES:
         info = collect_binary_info(os.path.join(system_root, "System32", relative), runner)
         findings += analyze_binary(info)
-        facts[name] = f"موجود، توقيعه: {info.get('status') or 'غير معروف'}" if info["exists"] else "مفقود"
+        facts[name] = (
+            t("integrity.fact_present", status=info.get("status") or t("common.unknown"))
+            if info["exists"]
+            else t("integrity.fact_missing")
+        )
     return findings, facts

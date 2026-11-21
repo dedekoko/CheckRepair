@@ -7,6 +7,8 @@ from __future__ import annotations
 import os
 import subprocess
 
+from .i18n import t
+
 VERSION = "0.1.0"
 
 
@@ -22,9 +24,9 @@ def commit_stamp(repo_dir: str | None = None) -> str:
             cwd=cwd, capture_output=True, text=True, timeout=10,
         )
         commit = out.stdout.strip()
-        return commit if out.returncode == 0 and commit else "غير معروف"
+        return commit if out.returncode == 0 and commit else t("common.unknown")
     except (OSError, subprocess.SubprocessError):
-        return "غير معروف"
+        return t("common.unknown")
 
 
 def display_version() -> str:

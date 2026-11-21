@@ -8,6 +8,7 @@ from __future__ import annotations
 import html
 from datetime import datetime
 
+from .i18n import t
 from .models import CONFIDENCE_RANK, SEVERITY_LABEL, Finding
 
 HTML_STYLE = """
@@ -45,28 +46,28 @@ def render_text(findings: list[Finding], facts: dict[str, object], version: str,
     المدخلات: الاحتمالات مرتبة، والحقائق، ونص الإصدار، وأخطاء الفحوص إن وُجدت.
     """
     lines = [
-        "تقرير تشيك ماي بي سي",
-        f"الإصدار: {version}",
-        f"التاريخ: {datetime.now():%Y-%m-%d %H:%M}",
+        t("report.title"),
+        t("report.version", version=version),
+        t("report.date", date=f"{datetime.now():%Y-%m-%d %H:%M}"),
         "",
-        "الحقائق:",
+        t("report.facts_heading"),
     ]
     lines += [f"  - {k}: {v}" for k, v in facts.items()]
-    lines += ["", f"عدد الاحتمالات: {len(findings)}", ""]
+    lines += ["", t("report.count", count=len(findings)), ""]
     if not findings:
-        lines.append("لم يُعثر على احتمالات ضمن القواعد المعروفة.")
+        lines.append(t("report.none_found"))
     for index, f in enumerate(findings, 1):
         lines += [
             f"{index}. [{SEVERITY_LABEL.get(f.severity, f.severity)}] {f.title}",
-            f"   الثقة: {f.confidence} | الفئة: {f.category}",
-            f"   الشرح: {f.explanation}",
+            "   " + t("report.confidence_category", confidence=f.confidence, category=f.category),
+            "   " + t("report.explanation", text=f.explanation),
         ]
-        lines += [f"   دليل: {e}" for e in f.evidence]
-        lines.append(f"   الاقتراح: {f.suggestion}")
+        lines += ["   " + t("report.evidence_line", text=e) for e in f.evidence]
+        lines.append("   " + t("report.suggestion", text=f.suggestion))
         lines.append("")
     if errors:
-        lines += ["فحوص تعذّرت:"] + [f"  - {e}" for e in errors]
-    lines.append("لم يُنفَّذ أي إصلاح. كل الاقتراحات تحتاج موافقتك.")
+        lines += [t("report.errors_heading")] + [f"  - {e}" for e in errors]
+    lines.append(t("report.no_fix"))
     return "\n".join(lines)
 
 
@@ -79,35 +80,35 @@ def render_html(findings: list[Finding], facts: dict[str, object], version: str,
     parts = [
         "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\">",
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
-        f"<title>تقرير تشيك ماي بي سي</title><style>{HTML_STYLE}</style></head><body>",
-        f"<h1>تقرير تشيك ماي بي سي</h1>",
-        f"<div class=\"meta\">الإصدار {esc(version)} · {datetime.now():%Y-%m-%d %H:%M}</div>",
-        "<div class=\"card\"><h3 style=\"margin:0 0 8px\">الحقائق</h3><ul>",
+        f"<title>{esc(t('report.title'))}</title><style>{HTML_STYLE}</style></head><body>",
+        f"<h1>{esc(t('report.title'))}</h1>",
+        f"<div class=\"meta\">{esc(t('report.html_version', version=version, date=f'{datetime.now():%Y-%m-%d %H:%M}'))}</div>",
+        f"<div class=\"card\"><h3 style=\"margin:0 0 8px\">{esc(t('report.facts_title'))}</h3><ul>",
     ]
     parts += [f"<li>{esc(str(k))}: {esc(str(v))}</li>" for k, v in facts.items()]
     parts += [
         "</ul></div>",
-        "<div class=\"tools\"><button onclick=\"toggleAll(true)\">افتح الكل</button> "
-        "<button onclick=\"toggleAll(false)\">اطوِ الكل</button></div>",
-        f"<div class=\"card\"><b>عدد الاحتمالات: {len(findings)}</b></div>",
+        f"<div class=\"tools\"><button onclick=\"toggleAll(true)\">{esc(t('report.open_all'))}</button> "
+        f"<button onclick=\"toggleAll(false)\">{esc(t('report.close_all'))}</button></div>",
+        f"<div class=\"card\"><b>{esc(t('report.count', count=len(findings)))}</b></div>",
     ]
     if not findings:
-        parts.append("<div class=\"card\">لم يُعثر على احتمالات ضمن القواعد المعروفة.</div>")
+        parts.append(f"<div class=\"card\">{esc(t('report.none_found'))}</div>")
     for f in findings:
         parts += [
             f"<details><summary><span class=\"dot {esc(f.severity)}\"></span>"
             f"<span>{esc(f.title)}</span><span class=\"meta\">· {esc(SEVERITY_LABEL.get(f.severity, f.severity))}"
-            f" · الثقة {esc(f.confidence)}</span></summary><div class=\"body\">",
+            f" · {esc(t('report.html_confidence', confidence=f.confidence))}</span></summary><div class=\"body\">",
             f"<p>{esc(f.explanation)}</p>",
-            "<p><b>الأدلة:</b></p><ul>",
+            f"<p><b>{esc(t('report.evidence_heading'))}</b></p><ul>",
         ]
         parts += [f"<li><code>{esc(e)}</code></li>" for e in f.evidence]
-        parts += [f"</ul><p><b>الاقتراح:</b> {esc(f.suggestion)}</p></div></details>"]
+        parts += [f"</ul><p><b>{esc(t('report.suggestion_heading'))}</b> {esc(f.suggestion)}</p></div></details>"]
     if errors:
-        parts.append("<div class=\"card\"><b>فحوص تعذّرت:</b><ul>")
+        parts.append(f"<div class=\"card\"><b>{esc(t('report.errors_heading'))}</b><ul>")
         parts += [f"<li>{esc(e)}</li>" for e in errors]
         parts.append("</ul></div>")
-    parts.append(f"<p class=\"meta\">لم يُنفَّذ أي إصلاح. كل الاقتراحات تحتاج موافقتك.</p>")
+    parts.append(f"<p class=\"meta\">{esc(t('report.no_fix'))}</p>")
     parts.append(f"<script>{HTML_SCRIPT}</script></body></html>")
     return "".join(parts)
 

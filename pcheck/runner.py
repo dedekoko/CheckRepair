@@ -11,6 +11,7 @@ from typing import Callable
 
 from . import events, integrity, memory, registry
 from .defaults import DEFAULT_DAYS, EVIDENCE_PER_FINDING, MAX_EVENTS
+from .i18n import t
 from .models import Finding
 from .rules import EVENT_RULES
 
@@ -47,12 +48,12 @@ def findings_from_events(matched: dict[str, list]) -> list[Finding]:
             continue
         hits = sorted(hits, key=lambda e: e.time, reverse=True)
         evidence = [
-            f"{e.time} · {e.provider} · المعرّف {e.event_id} · {events.preview(e.message)}"
+            t("runner.evidence_event", time=e.time, provider=e.provider, event_id=e.event_id, message=events.preview(e.message))
             for e in hits[:EVIDENCE_PER_FINDING]
         ]
         if len(hits) > EVIDENCE_PER_FINDING:
-            evidence.append(f"… و{len(hits) - EVIDENCE_PER_FINDING} حدثًا مشابهًا")
-        evidence.insert(0, f"عدد الأحداث المطابقة: {len(hits)}")
+            evidence.append(t("runner.evidence_more", count=len(hits) - EVIDENCE_PER_FINDING))
+        evidence.insert(0, t("runner.evidence_count", count=len(hits)))
         out.append(
             Finding(
                 key=f"event-{rule.rule_id}",
@@ -86,20 +87,20 @@ def run_all(
         all_events = events.run_event_query(days, max_events, runner)
         matched = events.match_rules(all_events)
         result.findings += findings_from_events(matched)
-        result.facts["الأحداث المقروءة"] = len(all_events)
+        result.facts[t("runner.fact_events_read")] = len(all_events)
     except Exception as exc:  # الفحص يسجّل الخطأ ولا ينهار
-        result.errors.append(f"قراءة السجلات: {exc}")
+        result.errors.append(t("runner.err_logs", error=exc))
 
     for name, check in (
-        ("السجلّ", lambda: registry.run_registry_checks(root)),
-        ("سلامة الملفات", lambda: integrity.run_integrity_checks(root, runner)),
+        (t("runner.check_registry"), lambda: registry.run_registry_checks(root)),
+        (t("runner.check_integrity"), lambda: integrity.run_integrity_checks(root, runner)),
     ):
         try:
             found, facts = check()
             result.findings += found
             result.facts.update(facts)
         except Exception as exc:
-            result.errors.append(f"{name}: {exc}")
+            result.errors.append(t("runner.err_check", name=name, error=exc))
 
     try:
         stats = memory.read_memory_status()
@@ -107,7 +108,7 @@ def run_all(
         result.findings += found
         result.facts.update(facts)
     except Exception as exc:
-        result.errors.append(f"الذاكرة: {exc}")
+        result.errors.append(t("runner.err_check", name=t("runner.check_memory"), error=exc))
 
     result.findings = sorted(result.findings, key=lambda f: f.sort_key())
     return result
