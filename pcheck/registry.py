@@ -119,6 +119,7 @@ def analyze_appinit(load_flag: str, dll_list: str, file_exists=os.path.exists) -
             ),
             suggestion="راجع كل DLL وناشره وجهته. لا تُعدّل المفتاح إلا بعد موافقتك وأخذ نسخة احتياطية.",
             evidence=evidence,
+            fix_data={"hive": "HKLM", "key": WINDOWS_KEY},
         )
     ]
 
@@ -148,6 +149,7 @@ def analyze_ifeo(entries: list[tuple[str, str]]) -> list[Finding]:
                 ),
                 suggestion="تحقّق من البرنامج المذكور في Debugger. لن يُحذف شيء إلا بموافقتك.",
                 evidence=[f"{exe_name} ← {debugger.strip()}"],
+                fix_data={"hive": "HKLM", "key": f"{IFEO_KEY}\\{exe_name}", "value": "Debugger"},
             )
         )
     return findings
@@ -196,6 +198,8 @@ def analyze_path(
                     explanation="المجلدات المؤقتة وقابلة الكتابة تُستغل لوضع ملفات تنفيذية منتحلة.",
                     suggestion="راجع محتوى المجلد وأزِله من PATH إن لم تعرف سببه، بعد موافقتك.",
                     evidence=[f"{scope}: {entry}"],
+                    # الإدخال الخام كما في السجلّ (قبل توسيع المتغيّرات) ليُحذف هو بعينه
+                    fix_data={"scope": "system" if scope == "النظام" else "user", "entry": raw.strip()},
                 )
             )
         if os.path.normcase(entry).lower() == sys32:
@@ -248,6 +252,7 @@ def analyze_run_entries(entries: list[RegistryValue], file_exists=os.path.exists
                 explanation="مدخل يبدأ مع ويندوز ويشير إلى ما يبدو بقايا برنامج أو ملف غير آمن: " + "، ".join(reasons) + ".",
                 suggestion="راجع المدخل في إدارة المهام ثم قرّر. لم يُحذف شيء.",
                 evidence=[f"{value.hive}\\{value.key}\\{value.name} = {value.data[:200]}"],
+                fix_data={"hive": value.hive, "key": value.key, "value": value.name},
             )
         )
     return findings

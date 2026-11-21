@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- md2html:v1.3 src=README.md sha=527a4be381057a53 — مولَّد آلِيًّا من README.md، لا تعدّله بيدك -->
+<!-- md2html:v1.3 src=README.md sha=ddd548bcabdc6464 — مولَّد آلِيًّا من README.md، لا تعدّله بيدك -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -66,12 +66,12 @@ footer.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--border);
 </style>
 </head>
 <body>
-<header class="bar"><span class="path" title="README.md">README.md</span><button id="theme" type="button">فاتح / داكن</button></header>
+<header class="bar"><span class="path" title="README.md">README.md</span><button id="foldall" type="button">افتح الكل / اطوِ الكل</button><button id="theme" type="button">فاتح / داكن</button></header>
 <div class="layout">
-<nav class="toc" aria-label="الفهرس"><b>في هذه الصفحة</b><a class="l2" href="#ماذا-تفحص">ماذا تفحص</a><a class="l2" href="#التشغيل">التشغيل</a><a class="l2" href="#كيف-تقرأ-النتيجة">كيف تقرأ النتيجة</a><a class="l2" href="#القيود">القيود</a><a class="l2" href="#التطوير-والاختبار">التطوير والاختبار</a><a class="l2" href="#البنية">البنية</a><a class="l2" href="#الخصوصية">الخصوصية</a></nav>
+<nav class="toc" aria-label="الفهرس"><b>في هذه الصفحة</b><a class="l2" href="#ماذا-تفحص">ماذا تفحص</a><a class="l2" href="#التشغيل">التشغيل</a><a class="l2" href="#وضع-الإصلاح">وضع الإصلاح</a><a class="l2" href="#كيف-تقرأ-النتيجة">كيف تقرأ النتيجة</a><a class="l2" href="#القيود">القيود</a><a class="l2" href="#التطوير-والاختبار">التطوير والاختبار</a><a class="l2" href="#البنية">البنية</a><a class="l2" href="#الخصوصية">الخصوصية</a></nav>
 <main>
 <h1 dir="auto" id="تشيك-ماي-بي-سي">تشيك ماي بي سي<a class="anchor" href="#تشيك-ماي-بي-سي" aria-label="رابط القسم">#</a></h1>
-<p dir="auto">أداة لفحص أخطاء ويندوز وتنبيه عليها بالدليل. <strong>للقراءة فقط</strong>: لا تُصلح ولا تحذف ولا تعدّل أي شيء في النظام، وكل اقتراح يحتاج موافقتك.</p>
+<p dir="auto">أداة لفحص أخطاء ويندوز وتنبيه عليها بالدليل. <strong>الفحص للقراءة فقط</strong>: لا يُصلح ولا يحذف ولا يعدّل أي شيء في النظام. والإصلاح لا يعمل إلا بطلبك (<code>--fix</code>)، وبموافقتك على كل إجراء وحده.</p>
 <p dir="auto">الإصدار الحالي: 0.1.0</p>
 <h2 dir="auto" id="ماذا-تفحص">ماذا تفحص<a class="anchor" href="#ماذا-تفحص" aria-label="رابط القسم">#</a></h2>
 <ul>
@@ -86,6 +86,54 @@ footer.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--border);
 py -3 -m pcheck --days 14 --out D:\تقارير
 </code></pre>
 <p dir="auto">يُحفظ التقرير كملف TXT وHTML في مجلد <code>reports</code> (أو المجلد الذي تحدّده بـ <code>--out</code>). صفحة HTML تعرض كل احتمال في أكورديون مغلق، وتفتح بنقرة.</p>
+<details class="sec l2"><summary><h2 dir="auto" id="وضع-الإصلاح">وضع الإصلاح<a class="anchor" href="#وضع-الإصلاح" aria-label="رابط القسم">#</a></h2></summary>
+<pre dir="ltr"><code class="language-powershell">py -3 -m pcheck --fix
+</code></pre>
+<p dir="auto">بعد الفحص والتقرير يعرض كل إجراء بأوامره الحرفية ويسألك عنه وحده: <code>ن</code> للتنفيذ، وEnter للتخطّي (الافتراضي)، و<code>ق</code> لإنهاء الوضع. شغّله من موجّه <strong>مدير</strong> لتُنفَّذ الإجراءات التي تحتاج صلاحيات مدير، وإلا فتُتخطّى.</p>
+<details><summary>الإجراءات الآليّة</summary>
+
+<div class="tbl"><table><thead><tr>
+<th dir="auto">الاحتمال</th>
+<th dir="auto">الإجراء</th>
+</tr>
+</thead><tbody><tr>
+<td dir="auto">AppInit_DLLs مفعّل</td>
+<td dir="auto"><code>LoadAppInit_DLLs = 0</code> (القائمة تبقى)</td>
+</tr>
+<tr>
+<td dir="auto">IFEO Debugger</td>
+<td dir="auto">حذف قيمة Debugger وحدها</td>
+</tr>
+<tr>
+<td dir="auto">تشغيل تلقائي مريب</td>
+<td dir="auto">حذف المدخل من السجلّ (الملف لا يُحذف)</td>
+</tr>
+<tr>
+<td dir="auto">مجلد مؤقت في PATH</td>
+<td dir="auto">حذفه من PATH مع بقاء الترتيب</td>
+</tr>
+<tr>
+<td dir="auto">cmd أو PowerShell مفقود أو توقيعه غير سليم</td>
+<td dir="auto">DISM ثم <code>sfc /scannow</code></td>
+</tr>
+<tr>
+<td dir="auto">WHEA أو تشخيص الذاكرة</td>
+<td dir="auto">فتح أداة تشخيص ذاكرة Windows</td>
+</tr>
+<tr>
+<td dir="auto">أخطاء القرص أو volsnap</td>
+<td dir="auto"><code>chkdsk C: /scan</code></td>
+</tr>
+</tbody></table></div>
+<p dir="auto">ما سواها (مثل سائق كرت الشاشة، أو نسخة cmd تسبق System32) يُعرض في آخر الوضع كإصلاح يدوي، لأنه لا إجراء آليّ آمن له.</p>
+</details>
+
+<ul>
+<li dir="auto">قبل كل تعديل في السجلّ تُحفظ نسخة <code>.reg</code> في <code>reports\backups\&lt;الوقت&gt;\</code>؛ وإن فشلت النسخة لا يُنفَّذ الإجراء. للرجوع افتح ملف <code>.reg</code> بنقرة مزدوجة.</li>
+<li dir="auto">لا يُحذف أيّ ملف من القرص.</li>
+<li dir="auto">كل قرار ونتيجة في <code>reports\fix-log-&lt;الوقت&gt;.txt</code>.</li>
+</ul>
+</details>
 <h2 dir="auto" id="كيف-تقرأ-النتيجة">كيف تقرأ النتيجة<a class="anchor" href="#كيف-تقرأ-النتيجة" aria-label="رابط القسم">#</a></h2>
 <ul>
 <li dir="auto"><strong>الخطورة</strong>: حرج، مرتفع، متوسط، معلومة.</li>
@@ -95,7 +143,7 @@ py -3 -m pcheck --days 14 --out D:\تقارير
 <h2 dir="auto" id="القيود">القيود<a class="anchor" href="#القيود" aria-label="رابط القسم">#</a></h2>
 <ul>
 <li dir="auto">قاعدة الأحداث مبنيّة على أنماط معروفة، فقد تفوتك مشكلة جديدة.</li>
-<li dir="auto">لا توجد قاعدة بصمات مرجعية دون اتصال، لذلك لا يكشف الفحص كل تعديل على ملفات ويندوز. للتحقق الكامل يُستعمل <code>sfc /scannow</code> من موجّه مدير، ولم يُشغَّل من البرنامج.</li>
+<li dir="auto">لا توجد قاعدة بصمات مرجعية دون اتصال، لذلك لا يكشف الفحص كل تعديل على ملفات ويندوز. للتحقق الكامل يُستعمل <code>sfc /scannow</code> من موجّه مدير، ولا يشغّله الفحص العادي؛ يعرضه وضع الإصلاح (<code>--fix</code>) بموافقتك.</li>
 <li dir="auto">بعض أحداث Windows تُكتب بلا نص رسالة (يظهر الدليل بلا نص)، لأن المزوّد لا يوفّر قالبها على الجهاز.</li>
 <li dir="auto">لا يُفحص الكود الثنائي للبرامج الأخرى، ولا برامج الحماية.</li>
 </ul>
@@ -132,6 +180,10 @@ py -3 -m pytest -n auto
 <tr>
 <td dir="auto"><code>pcheck/report.py</code></td>
 <td dir="auto">التقرير النصي وHTML</td>
+</tr>
+<tr>
+<td dir="auto"><code>pcheck/fixes.py</code></td>
+<td dir="auto">وضع الإصلاح: تخطيط الإجراءات والموافقة والنسخ الاحتياطية</td>
 </tr>
 <tr>
 <td dir="auto"><code>pcheck/runner.py</code></td>

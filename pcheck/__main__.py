@@ -1,6 +1,7 @@
 """نقطة الدخول: python -m pcheck. يشغّل الفحص، ويكتب تقرير TXT وHTML، ويطبع الملخّص العربي.
 
-البرنامج للقراءة فقط: لا يصلح ولا يحذف ولا يعدّل شيئًا. كل إصلاح يقترحه يحتاج موافقتك.
+الفحص للقراءة فقط: لا يصلح ولا يحذف ولا يعدّل شيئًا. وبـ --fix فقط يعرض بعد التقرير
+إجراءات الإصلاح (fixes.py) ويسأل عن كل إجراء وحده قبل تنفيذه.
 """
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ import os
 import sys
 from datetime import datetime
 
+from . import fixes
 from .i18n import t
 from .defaults import DEFAULT_DAYS, MAX_EVENTS, REPORT_DIR_NAME
 from .report import render_html, render_text
@@ -25,6 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--days", type=int, default=DEFAULT_DAYS, help=t("cli.help_days"))
     parser.add_argument("--max-events", type=int, default=MAX_EVENTS, help=t("cli.help_max_events"))
     parser.add_argument("--out", default=REPORT_DIR_NAME, help=t("cli.help_out"))
+    parser.add_argument("--fix", action="store_true", help=t("cli.help_fix"))
     args = parser.parse_args(argv)
 
     sys.stdout.reconfigure(encoding="utf-8")
@@ -44,7 +47,26 @@ def main(argv: list[str] | None = None) -> int:
 
     print(text)
     print("\n" + t("cli.report_saved", path=os.path.abspath(html_path)))
+
+    if args.fix:
+        run_fix_mode(result.findings, args.out, stamp)
     return 0
+
+
+def run_fix_mode(findings, out_dir: str, stamp: str) -> None:
+    """يشغّل وضع الإصلاح على نتائج الفحص ويحفظ سجلّه بجانب التقرير.
+
+    المدخلات: الاحتمالات، ومجلد التقارير، وختم الوقت المشترك مع التقرير.
+    النسخ الاحتياطية في <out>/backups/<الختم>/، والسجلّ في <out>/fix-log-<الختم>.txt.
+    """
+    print("\n" + t("fix.mode_header"))
+    actions, manual = fixes.plan_fixes(findings, os.environ.get("SystemDrive", "C:"))
+    session = fixes.FixSession(backup_dir=os.path.join(out_dir, "backups", stamp), admin=fixes.is_admin())
+    session.run(actions, manual)
+    log_path = os.path.join(out_dir, f"fix-log-{stamp}.txt")
+    with open(log_path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(session.log) + "\n")
+    print(t("fix.log_saved", path=os.path.abspath(log_path)))
 
 
 if __name__ == "__main__":

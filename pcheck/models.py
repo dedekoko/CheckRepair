@@ -32,6 +32,9 @@ class Finding:
     explanation: str
     suggestion: str
     evidence: list[str] = field(default_factory=list)
+    # بيانات منظّمة يحتاجها وضع الإصلاح (fixes.py) ليبني إجراءه دون تحليل نص الدليل،
+    # مثل اسم الملف في IFEO أو مسار قيمة التشغيل التلقائي. فارغة حين لا إصلاح آليًّا.
+    fix_data: dict[str, str] = field(default_factory=dict)
 
     def sort_key(self) -> tuple:
         """مفتاح ترتيب: الخطورة أولًا ثم الثقة ثم العنوان للاستقرار."""
