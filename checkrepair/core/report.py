@@ -51,9 +51,9 @@ def summary_lines(snap: Snapshot) -> list[str]:
     ]]
 
 
-def candidate_usage_lines(c: Candidate, active_cpu_pct: float, now: float | None = None) -> list[str]:
+def candidate_usage_lines(c: Candidate, rec: Recoverable, now: float | None = None) -> list[str]:
     """أسطر أهمية استعمال مرشّح: مستوى الأهمية، ومدة التشغيل، والمقيم فعلًا مقابل المنقول للقرص."""
-    level = c.level(active_cpu_pct)
+    level = c.level(rec.active_cpu_pct, rec.idle_cold_ratio)
     cpu = "" if c.cpu_pct < 0 else ltr(f"{c.cpu_pct:.1f}%")
     lines = [t(f"recover.level.{level}", cpu=cpu)]
     parts = dict(resident=fmt_bytes(c.rss), size=fmt_bytes(c.private), cold=fmt_bytes(c.cold))
@@ -83,7 +83,7 @@ def recover_lines(rec: Recoverable, items: bool = True) -> list[str]:
         lines.append(t("recover.modified", modified=fmt_bytes(rec.modified)))
     for c in rec.candidates if items else []:
         lines.append(candidate_detail(c))
-        lines += ["   " + ln for ln in candidate_usage_lines(c, rec.active_cpu_pct)]
+        lines += ["   " + ln for ln in candidate_usage_lines(c, rec)]
     lines.append(t("recover.locked", kernel=fmt_bytes(rec.kernel), system=fmt_bytes(rec.system)))
     return [rtl_line(ln) for ln in lines]
 

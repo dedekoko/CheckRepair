@@ -37,13 +37,18 @@ class Candidate:
         """الجزء غير المقيم في الرام (منقول للقرص)، أي غير مستعمل حاليًّا."""
         return max(self.private - self.rss, 0)
 
-    def level(self, active_cpu_pct: float) -> str:
-        """أهمية الاستعمال: active يعمل الآن، open نافذة بلا نشاط، background متروك، unknown لم يُقَس."""
+    def level(self, active_cpu_pct: float, idle_cold_ratio: float = 0.5) -> str:
+        """أهمية الاستعمال بخمسة مستويات: active يعمل الآن (أحمر)، open نافذة بلا نشاط (برتقالي)،
+        stale نافذة خاملة ومعظم ذاكرتها منقول للقرص (أصفر)، background متروك بلا نافذة (أخضر)،
+        unknown لم يُقَس نشاطه (أزرق)."""
         if self.cpu_pct < 0:
             return "unknown"
         if self.cpu_pct >= active_cpu_pct:
             return "active"
-        return "open" if self.has_window else "background"
+        if not self.has_window:
+            return "background"
+        cold_share = self.cold / self.private if self.private else 0.0
+        return "stale" if cold_share >= idle_cold_ratio else "open"
 
 
 @dataclass
@@ -58,6 +63,7 @@ class Recoverable:
     extra: int = 0
     kernel: int = 0
     system: int = 0
+    idle_cold_ratio: float = 0.5
     active_cpu_pct: float = 1.0  # من الإعدادات؛ يحدّد متى يُعدّ البرنامج «يعمل الآن»
 
     @property
@@ -76,6 +82,7 @@ def analyze(snap: Snapshot, cfg: dict) -> Recoverable:
         modified=None if lists is None else lists["modified"],
         kernel=snap.kernel_paged + snap.kernel_nonpaged,
         active_cpu_pct=float(cfg["active_cpu_pct"]),
+        idle_cold_ratio=float(cfg["idle_cold_ratio"]),
     )
     groups: dict[str, Candidate] = {}
     for proc in snap.procs:

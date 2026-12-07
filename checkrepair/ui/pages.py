@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import os
 
-from PySide6.QtCore import QTimer, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
                                QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
@@ -18,7 +18,7 @@ from ..fmt import fmt_bytes, ltr
 from ..strings import t
 from . import theme
 from .icons import icon
-from .widgets import Accordion, Card, page_title, wrapped_label
+from .widgets import Accordion, Card, LevelBar, page_title, wrapped_label
 
 
 def _scrollable(inner: QWidget) -> QScrollArea:
@@ -97,6 +97,9 @@ class SnapshotPage(QWidget):
         self.pick_hint = wrapped_label(t("recover.pick_hint"))
         self.pick_hint.setObjectName("Subtle")
         self.recover_card.lay.addWidget(self.pick_hint)
+        self.legend = wrapped_label(self._legend_html())
+        self.legend.setTextFormat(Qt.TextFormat.RichText)
+        self.recover_card.lay.addWidget(self.legend)
         self.pick_box = QVBoxLayout()
         self.recover_card.lay.addLayout(self.pick_box)
         self.close_btn = _button(t("recover.close_btn"), "purge", "Danger")
@@ -152,6 +155,13 @@ class SnapshotPage(QWidget):
                 self.table.setItem(r, c, QTableWidgetItem(text))
         self.refresh_visibility()
 
+    @staticmethod
+    def _legend_html() -> str:
+        """مفتاح ألوان شريط الأهمية: مربع ملوّن ثم معناه، لكل مستوى."""
+        parts = [f'<span style="color:{theme.LEVEL_COLOR[k]}">&#9632;</span> {t("recover.bar." + k)}'
+                 for k in theme.LEVEL_COLOR]
+        return "&nbsp;&nbsp;&nbsp;".join(parts)
+
     def _fill_picks(self, rec: recover.Recoverable) -> None:
         """يبني لكل مرشّح مربع اختيار بشرحه وأهمية استعماله، ويعطّل ما لا يجوز إغلاقه."""
         self._rec = rec
@@ -166,14 +176,21 @@ class SnapshotPage(QWidget):
             if reason:
                 box.setEnabled(False)
                 box.setToolTip(t(reason))
-            detail = "\n".join([report.candidate_detail(c)] + report.candidate_usage_lines(c, rec.active_cpu_pct))
+            detail = "\n".join([report.candidate_detail(c)] + report.candidate_usage_lines(c, rec))
             note = wrapped_label(detail)
             note.setObjectName("Subtle")
-            self.pick_box.addWidget(box)
-            self.pick_box.addWidget(note)
+            level = c.level(rec.active_cpu_pct, rec.idle_cold_ratio)
+            text_col = QVBoxLayout()
+            text_col.addWidget(box)
+            text_col.addWidget(note)
+            row = QHBoxLayout()
+            row.addWidget(LevelBar(level, t(f"recover.bar.{level}")))
+            row.addLayout(text_col, 1)
+            self.pick_box.addLayout(row)
             self._picks.append((box, c))
         has = bool(self._picks)
         self.pick_hint.setVisible(has)
+        self.legend.setVisible(has)
         self.close_btn.setVisible(has)
 
     def selected_candidates(self) -> list[recover.Candidate]:

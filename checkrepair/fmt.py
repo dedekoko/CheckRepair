@@ -47,12 +47,26 @@ def rtl_line(text: str) -> str:
     return RLM + text
 
 
-def fmt_age(seconds: float) -> str:
-    """مدّة مقروءة بالعربية: `3 س 20 د` أو `2 يوم`. تُركَّب من مفاتيح `age.*` وبأرقام 0-9."""
+def _unit(n: int, unit: str) -> str:
+    """`4 ساعات`: الرقم (0-9، معزول اتجاهيًّا) ثم الوحدة (والمثنى كلمة واحدة: ساعتان) بصيغتها العربية الصحيحة (مفرد/مثنى/جمع/تمييز)."""
     from .strings import t  # استيراد متأخّر: strings يستورد fmt
+    form = "one" if n == 1 else "two" if n == 2 else "few" if 3 <= n <= 10 else "many"
+    word = t(f'age.{unit}.{form}')
+    return word if n == 2 else f"{ltr(str(n))} {word}"
+
+
+def fmt_age(seconds: float) -> str:
+    """مدّة مقروءة بالعربية، الرقم قبل الوحدة: `4 ساعات 5 دقائق`، الوحدة ذات الصفر تُحذف.
+
+    أيام فساعات حين تبلغ يومًا، وساعات فدقائق دون ذلك، ودقائق فقط تحت الساعة.
+    """
     minutes = int(max(seconds, 0) // 60)
-    if minutes >= 2880:
-        return t("age.days", n=str(minutes // 1440))
-    if minutes >= 60:
-        return t("age.hours", h=str(minutes // 60), m=str(minutes % 60))
-    return t("age.minutes", m=str(max(minutes, 1)))
+    days, rest = divmod(minutes, 1440)
+    hours, mins = divmod(rest, 60)
+    if days:
+        parts = [_unit(days, "day")] + ([_unit(hours, "hour")] if hours else [])
+    elif hours:
+        parts = [_unit(hours, "hour")] + ([_unit(mins, "minute")] if mins else [])
+    else:
+        parts = [_unit(max(mins, 1), "minute")]
+    return " ".join(parts)

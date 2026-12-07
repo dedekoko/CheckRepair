@@ -12,6 +12,9 @@ from .fmt import ltr
 from .resources import resource_path
 
 
+_ARABIC = re.compile("[؀-ۿ]")  # نص عربي مختلط يعزل أرقامه بنفسه (مثل المدّة)
+
+
 @lru_cache(maxsize=1)
 def _table() -> dict[str, str]:
     """يحمّل جدول النصوص مرة واحدة."""
@@ -25,7 +28,7 @@ def t(key: str, **params: object) -> str:
     if text is None:
         return key
     # القيم اللاتينية/الرقمية تُعزل اتجاهيًّا كي لا يضطرب ترتيب «27.91 GB» داخل جملة عربية
-    safe = {k: (ltr(v) if isinstance(v, str) and re.search(r"[A-Za-z0-9]", v) else v)
+    safe = {k: (ltr(v) if isinstance(v, str) and re.search(r"[A-Za-z0-9]", v) and not _ARABIC.search(v) else v)
             for k, v in params.items()}
     try:
         return text.format(**safe) if safe else text
