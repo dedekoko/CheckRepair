@@ -1,0 +1,416 @@
+"""صفحات الواجهة: اللقطة، بعد الإغلاق، وسوم التجمّعات، الإعدادات، حول."""
+from __future__ import annotations
+
+import os
+
+from PySide6.QtCore import QTimer, Signal
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
+                               QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
+                               QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout,
+                               QWidget)
+
+from .. import version
+from ..core import diagnose, logbook, pooltags, report, snapshot, winmem
+from ..core.settings import SCHEMA, THEMES, Settings
+from ..fmt import fmt_bytes
+from ..strings import t
+from . import theme
+from .icons import icon
+from .widgets import Accordion, Card, page_title, wrapped_label
+
+
+def _scrollable(inner: QWidget) -> QScrollArea:
+    """يلفّ محتوى صفحة بشريط تمرير."""
+    area = QScrollArea()
+    area.setWidgetResizable(True)
+    area.setFrameShape(QScrollArea.Shape.NoFrame)
+    area.setWidget(inner)
+    return area
+
+
+def _table(headers: list[str]) -> QTableWidget:
+    """جدول للقراءة فقط بصفوف متناوبة وتمدّد للأعمدة."""
+    table = QTableWidget(0, len(headers))
+    table.setHorizontalHeaderLabels(headers)
+    table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+    table.setAlternatingRowColors(True)
+    table.verticalHeader().setVisible(False)
+    table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+    return table
+
+
+def _button(text: str, icon_name: str, kind: str = "") -> QPushButton:
+    """زرّ بأيقونة ملوّنة ونمط مشترك (Accent أو Danger)."""
+    btn = QPushButton(text)
+    btn.setIcon(icon(icon_name))
+    if kind:
+        btn.setObjectName(kind)
+    return btn
+
+
+class SnapshotPage(QWidget):
+    """لقطة الذاكرة الآن: ملخّص، احتمالات بأدلتها (أكورديون)، أكبر العمليات."""
+
+    taken = Signal(object)
+
+    def __init__(self, settings: Settings) -> None:
+        super().__init__()
+        self.settings = settings
+        self.snap: snapshot.Snapshot | None = None
+        self._report_text = ""
+        inner = QWidget()
+        self.body = QVBoxLayout(inner)
+        self.body.addWidget(page_title(t("page.snapshot"), t("page.snapshot.sub")))
+
+        bar = QHBoxLayout()
+        self.capture_btn = _button(t("btn.capture"), "refresh", "Accent")
+        self.capture_btn.clicked.connect(self.capture)
+        self.copy_btn = _button(t("btn.copy_report"), "copy")
+        self.copy_btn.clicked.connect(self.copy_report)
+        self.admin_btn = _button(t("btn.run_admin"), "shield")
+        self.admin_btn.setToolTip(t("tip.run_admin"))
+        self.admin_btn.clicked.connect(self._relaunch)
+        self.purge_btn = _button(t("btn.purge"), "purge", "Danger")
+        self.purge_btn.setToolTip(t("tip.purge"))
+        self.purge_btn.clicked.connect(self.purge)
+        for b in (self.capture_btn, self.copy_btn, self.admin_btn, self.purge_btn):
+            bar.addWidget(b)
+        bar.addStretch(1)
+        self.body.addLayout(bar)
+
+        self.status = QLabel("")
+        self.status.setObjectName("Subtle")
+        self.body.addWidget(self.status)
+        self.summary_card = Card(theme.TINT_INFO)
+        self.summary = wrapped_label("")
+        self.summary_card.lay.addWidget(self.summary)
+        self.body.addWidget(self.summary_card)
+
+        self.findings_box = QVBoxLayout()
+        self.body.addLayout(self.findings_box)
+        self.table = _table([t("col.process"), t("col.pid"), t("col.private")])
+        self.body.addWidget(self.table)
+        self.body.addStretch(1)
+        lay = QVBoxLayout(self)
+        lay.addWidget(_scrollable(inner))
+        self.refresh_visibility()
+
+    def refresh_visibility(self) -> None:
+        """يُظهر زرّ المدير إن لم نكن مديرًا، وزرّ التفريغ إن فعّله المستخدم في الإعدادات."""
+        self.admin_btn.setVisible(not winmem.is_admin())
+        self.purge_btn.setVisible(bool(self.settings.get("ui.allow_standby_purge")))
+
+    def capture(self) -> None:
+        """يلتقط ويعرض."""
+        self.snap = snapshot.capture()
+        self.show_snapshot(self.snap)
+        self.taken.emit(self.snap)
+
+    def show_snapshot(self, snap: snapshot.Snapshot) -> None:
+        """يملأ الملخّص والاحتمالات والجدول من لقطة."""
+        findings = diagnose.diagnose(snap, self.settings.diagnose_cfg())
+        top_n = self.settings.get("snapshot.top_processes")
+        self._report_text = report.snapshot_report(snap, findings, top_n)
+        self.summary.setText("\n".join(report.summary_lines(snap)))
+        while self.findings_box.count():
+            item = self.findings_box.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        for f in findings:
+            body = wrapped_label(report.finding_body(f))
+            head = f"{report.finding_title(f)}  ·  {t('severity.' + f.severity)}  ·  {t('confidence.' + f.confidence)}"
+            self.findings_box.addWidget(Accordion(head, body, theme.SEVERITY_TINT[f.severity]))
+        rows = snap.top_processes(top_n)
+        self.table.setRowCount(len(rows))
+        for r, p in enumerate(rows):
+            for c, text in enumerate((p.name, str(p.pid), fmt_bytes(p.private))):
+                self.table.setItem(r, c, QTableWidgetItem(text))
+        self.refresh_visibility()
+
+    def copy_report(self) -> None:
+        """ينسخ تقرير المشكلة (الإصدار والنظام واللقطة وآخر السجلّ، بلا مسارات شخصية)."""
+        if self.snap is None:
+            self.capture()
+        text = logbook.problem_report(version.version_string(), self._report_text)
+        QGuiApplication.clipboard().setText(text)
+        self.status.setText(t("status.copied"))
+
+    def purge(self) -> None:
+        """تفريغ Standby بعد تأكيد وتحذير صريحين."""
+        answer = QMessageBox.warning(self, t("dlg.purge_title"), t("dlg.purge_body"),
+                                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                     QMessageBox.StandardButton.No)
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        ok = winmem.purge_standby()
+        self.status.setText(t("status.purge_ok" if ok else "status.purge_failed"))
+        if ok:
+            self.capture()
+
+    def _relaunch(self) -> None:
+        """يعيد التشغيل كمدير ثم يغلق هذه النسخة إن قُبل الطلب."""
+        if winmem.relaunch_as_admin():
+            QGuiApplication.quit()
+        else:
+            self.status.setText(t("status.admin_declined"))
+
+
+class ClosePage(QWidget):
+    """قبل/بعد إغلاق برنامج: لقطتان وحكم بدليله."""
+
+    def __init__(self, settings: Settings) -> None:
+        super().__init__()
+        self.settings = settings
+        self.before: snapshot.Snapshot | None = None
+        self._left = 0
+        self._result_text = ""
+        self._timer = QTimer(self)
+        self._timer.setInterval(1000)
+        self._timer.timeout.connect(self._tick)
+        inner = QWidget()
+        lay = QVBoxLayout(inner)
+        lay.addWidget(page_title(t("page.close"), t("page.close.sub")))
+
+        form = QFormLayout()
+        self.name_box = QComboBox()
+        self.name_box.setEditable(True)
+        form.addRow(t("lbl.process_name"), self.name_box)
+        lay.addLayout(form)
+        self.step1 = _button(t("btn.step1"), "snapshot", "Accent")
+        self.step1.clicked.connect(self.take_before)
+        self.step2 = _button(t("btn.step2"), "after_close", "Accent")
+        self.step2.setEnabled(False)
+        self.step2.clicked.connect(self.take_after)
+        row = QHBoxLayout()
+        row.addWidget(self.step1)
+        row.addWidget(self.step2)
+        row.addStretch(1)
+        lay.addLayout(row)
+        self.state = QLabel(t("state.idle"))
+        self.state.setObjectName("Subtle")
+        self.state.setWordWrap(True)
+        lay.addWidget(self.state)
+
+        self.result_card = Card(theme.TINT_OK)
+        self.result_title = QLabel("")
+        self.result_title.setObjectName("CardTitle")
+        self.result_title.setWordWrap(True)
+        self.result_body = wrapped_label("")
+        self.copy_btn = _button(t("btn.copy_report"), "copy")
+        self.copy_btn.clicked.connect(self._copy)
+        for w in (self.result_title, self.result_body, self.copy_btn):
+            self.result_card.lay.addWidget(w)
+        self.result_card.setVisible(False)
+        lay.addWidget(self.result_card)
+        lay.addStretch(1)
+        outer = QVBoxLayout(self)
+        outer.addWidget(_scrollable(inner))
+        self.reload_names()
+
+    def reload_names(self) -> None:
+        """يملأ القائمة بأسماء أكبر العمليات الآن."""
+        try:
+            snap = snapshot.capture()
+        except Exception:  # noqa: BLE001 - القائمة اختيارية؛ لا نمنع الصفحة
+            return
+        current = self.name_box.currentText()
+        self.name_box.clear()
+        seen: list[str] = []
+        for p in snap.top_processes(60):
+            if p.name not in seen:
+                seen.append(p.name)
+        self.name_box.addItems(seen)
+        self.name_box.setCurrentText(current)
+
+    def take_before(self) -> None:
+        """يلتقط لقطة «قبل» ويطلب من المستخدم إغلاق البرنامج."""
+        name = self.name_box.currentText().strip()
+        if not name:
+            self.state.setText(t("state.need_name"))
+            return
+        self.before = snapshot.capture()
+        if not any(diagnose.matches_name(p, name) for p in self.before.procs):
+            self.before = None
+            self.state.setText(t("state.not_running", name=name))
+            self.step2.setEnabled(False)
+            return
+        self.state.setText(t("state.close_now", name=name))
+        self.step2.setEnabled(True)
+        self.result_card.setVisible(False)
+
+    def take_after(self) -> None:
+        """يبدأ عدّادًا تنازليًّا ظاهرًا (لتستقرّ الذاكرة) ثم يلتقط «بعد»."""
+        self._left = int(self.settings.get("diagnose.close_settle_seconds"))
+        self.step2.setEnabled(False)
+        self._tick(first=True)
+        if self._left > 0:
+            self._timer.start()
+
+    def _tick(self, first: bool = False) -> None:
+        """تحديث العدّاد؛ عند الصفر يلتقط ويحكم."""
+        if not first:
+            self._left -= 1
+        if self._left > 0:
+            self.state.setText(t("state.countdown", seconds=str(self._left)))
+            return
+        self._timer.stop()
+        self._finish()
+
+    def _finish(self) -> None:
+        """يلتقط «بعد» ويعرض الحكم."""
+        if self.before is None:
+            return
+        name = self.name_box.currentText().strip()
+        after = snapshot.capture()
+        result = diagnose.analyze_close(self.before, after, name, self.settings.diagnose_cfg())
+        self._result_text = report.close_report(result)
+        self.result_title.setText(report.verdict_title(result))
+        self.result_body.setText(report.verdict_body(result))
+        self.result_card.setStyleSheet(theme.card_style(
+            theme.TINT_OK if result.verdict.startswith("returned") else theme.TINT_WARN))
+        self.result_card.setVisible(True)
+        self.state.setText(t("state.done"))
+        self.step2.setEnabled(False)
+        self.before = None
+
+    def _copy(self) -> None:
+        """ينسخ الحكم مع تقرير المشكلة."""
+        QGuiApplication.clipboard().setText(
+            logbook.problem_report(version.version_string(), self._result_text))
+
+
+class PoolPage(QWidget):
+    """أكبر وسوم تجمّعات النواة، وأمر معرفة التعريف المتّهم. تحتاج صلاحيات مدير."""
+
+    def __init__(self, settings: Settings) -> None:
+        super().__init__()
+        self.settings = settings
+        self._rows: list[tuple[str, str]] = []
+        inner = QWidget()
+        lay = QVBoxLayout(inner)
+        lay.addWidget(page_title(t("page.pool"), t("page.pool.sub")))
+        self.notice = Card(theme.TINT_WARN)
+        self.notice.lay.addWidget(wrapped_label(t("pool.need_admin")))
+        lay.addWidget(self.notice)
+        self.table = _table([t("col.tag"), t("col.kind"), t("col.used"), t("col.outstanding"),
+                             t("col.desc")])
+        self.table.itemSelectionChanged.connect(self._selected)
+        lay.addWidget(self.table)
+        self.hint_title = QLabel(t("pool.hint_title"))
+        self.hint_title.setObjectName("CardTitle")
+        self.hint = wrapped_label("", mono=True)
+        lay.addWidget(self.hint_title)
+        lay.addWidget(self.hint)
+        lay.addStretch(1)
+        outer = QVBoxLayout(self)
+        outer.addWidget(_scrollable(inner))
+        self.hint_title.setVisible(False)
+
+    def show_snapshot(self, snap: snapshot.Snapshot) -> None:
+        """يعرض الوسوم من لقطة؛ بلا وسوم تظهر ملاحظة الصلاحيات."""
+        tags = snap.pool_tags
+        self.notice.setVisible(not tags)
+        self.table.setRowCount(0)
+        self._rows = []
+        if not tags:
+            return
+        n = self.settings.get("snapshot.top_pool_tags")
+        rows = [(tg, "nonpaged") for tg in pooltags.top_by(tags, "nonpaged", n)]
+        rows += [(tg, "paged") for tg in pooltags.top_by(tags, "paged", n)]
+        self.table.setRowCount(len(rows))
+        for r, (tg, kind) in enumerate(rows):
+            cells = (tg.tag, t("kind." + kind), fmt_bytes(tg.used(kind)),
+                     str(tg.outstanding(kind)), pooltags.describe(tg.tag))
+            for c, text in enumerate(cells):
+                self.table.setItem(r, c, QTableWidgetItem(text))
+            self._rows.append((tg.tag, kind))
+
+    def _selected(self) -> None:
+        """يعرض أمر البحث عن مصدر الوسم المحدّد."""
+        row = self.table.currentRow()
+        if 0 <= row < len(self._rows):
+            self.hint.setText(pooltags.driver_search_command(self._rows[row][0]))
+            self.hint_title.setVisible(True)
+
+
+class SettingsPage(QWidget):
+    """حقول الإعدادات من `SCHEMA`؛ كل تغيير يُحفظ فورًا."""
+
+    theme_changed = Signal()
+    purge_toggled = Signal()
+
+    def __init__(self, settings: Settings) -> None:
+        super().__init__()
+        self.settings = settings
+        inner = QWidget()
+        lay = QVBoxLayout(inner)
+        lay.addWidget(page_title(t("page.settings"), t("page.settings.sub")))
+        form = QFormLayout()
+        for path, kind, lo, hi, step in SCHEMA:
+            label = t("setting." + path)
+            value = settings.get(path)
+            if kind == "int":
+                w = QSpinBox()
+                w.setRange(int(lo), int(hi))
+                w.setSingleStep(int(step))
+                w.setValue(int(value))
+                w.valueChanged.connect(lambda v, p=path: self.settings.set(p, int(v)))
+            elif kind == "float":
+                w = QDoubleSpinBox()
+                w.setRange(lo, hi)
+                w.setSingleStep(step)
+                w.setDecimals(2)
+                w.setValue(float(value))
+                w.valueChanged.connect(lambda v, p=path: self.settings.set(p, round(float(v), 2)))
+            elif kind == "bool":
+                w = QCheckBox()
+                w.setChecked(bool(value))
+                w.toggled.connect(lambda v, p=path: self._set_bool(p, v))
+            else:
+                w = QComboBox()
+                for theme_name in THEMES:
+                    w.addItem(t("theme." + theme_name), theme_name)
+                w.setCurrentIndex(THEMES.index(value) if value in THEMES else 0)
+                w.currentIndexChanged.connect(lambda _i, c=w, p=path: self._set_theme(p, c))
+            form.addRow(label, w)
+        lay.addLayout(form)
+        warn = Card(theme.TINT_HIGH)
+        warn.lay.addWidget(wrapped_label(t("settings.purge_warning")))
+        lay.addWidget(warn)
+        lay.addStretch(1)
+        outer = QVBoxLayout(self)
+        outer.addWidget(_scrollable(inner))
+
+    def _set_bool(self, path: str, value: bool) -> None:
+        """يحفظ خيارًا منطقيًّا ويُعلم النافذة (لإظهار/إخفاء زرّ التفريغ)."""
+        self.settings.set(path, bool(value))
+        self.purge_toggled.emit()
+
+    def _set_theme(self, path: str, combo: QComboBox) -> None:
+        """يحفظ الوضع ويُعلم النافذة لإعادة التطبيق."""
+        self.settings.set(path, combo.currentData())
+        self.theme_changed.emit()
+
+
+class AboutPage(QWidget):
+    """الإصدار مع بصمة الـ commit، وفتح مجلد السجلّ."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.addWidget(page_title(t("app.title"), t("about.tagline")))
+        lay.addWidget(wrapped_label(t("about.version", version=version.version_string())))
+        lay.addWidget(wrapped_label(t("about.privacy")))
+        btn = _button(t("btn.open_logs"), "folder")
+        btn.clicked.connect(self._open_logs)
+        lay.addWidget(btn)
+        lay.addStretch(1)
+
+    def _open_logs(self) -> None:
+        """يفتح مجلد السجلّات في المستكشف."""
+        folder = logbook.log_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        if hasattr(os, "startfile"):
+            os.startfile(folder)  # noqa: S606 - مجلد المستخدم نفسه

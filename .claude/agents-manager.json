@@ -1,0 +1,10 @@
+{
+  "onDemand": ["code-organizer", "project-archiver", "self-spread", "secrets-file", "build-guide", "tech-guide", "user-guide"],
+  "satisfied": {},
+  "notApplicable": {
+    "question-tagger": "يعمل داخل مهارة question-tags فقط، لا على كود المشروع",
+    "self-spread": "تطبيق ويندوز وحده؛ لا نسخة جوال",
+    "requests-tracker": "مشغَّل لكل طلب دمج؛ يُسجَّل في agents-log"
+  },
+  "ignorePaths": ["build/**", "dist/**", "**/__pycache__/**", "*.html", "reports/**"]
+}

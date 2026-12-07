@@ -1,0 +1,55 @@
+# فحص آلي: أسرار على commits التغيير (لينكس)، وبناء واختبار على ويندوز لأن البرنامج وواجهته ويندوزيان.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: فحص الأسرار
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: secret-guard على commits التغيير
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            RANGE="origin/${{ github.base_ref }}..HEAD"
+          else
+            RANGE="${{ github.event.before }}..${{ github.sha }}"
+            git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null || RANGE="HEAD~1..HEAD"
+          fi
+          node .github/scripts/secret-guard.js --range "$RANGE" .
+
+  test:
+    name: بناء واختبار (ويندوز)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: تثبيت الاعتماديات
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest pytest-xdist
+      - name: فحص الصياغة
+        run: python -m compileall -q checkrepair tests build.py
+      - name: الاختبارات (عملية لكل نواة)
+        run: python -m pytest -n auto -q

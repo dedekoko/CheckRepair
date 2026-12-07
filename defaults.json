@@ -1,0 +1,22 @@
+{
+  "diagnose": {
+    "standby_info_ratio": 0.30,
+    "low_available_ratio": 0.10,
+    "nonpaged_warn_mib": 1024,
+    "paged_warn_mib": 2048,
+    "commit_warn_ratio": 0.90,
+    "handles_warn": 50000,
+    "close_recovered_ratio": 0.70,
+    "close_pool_growth_mib": 50,
+    "close_min_mib": 100,
+    "close_settle_seconds": 3
+  },
+  "snapshot": {
+    "top_processes": 15,
+    "top_pool_tags": 20
+  },
+  "ui": {
+    "theme": "system",
+    "allow_standby_purge": false
+  }
+}
