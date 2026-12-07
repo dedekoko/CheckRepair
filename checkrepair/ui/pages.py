@@ -7,9 +7,9 @@ import os
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
-                               QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout,
-                               QWidget)
+                               QFileDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
+                               QPushButton, QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem,
+                               QVBoxLayout, QWidget)
 
 from .. import version
 from ..core import actions, diagnose, logbook, pooltags, recover, report, snapshot, winmem
@@ -437,9 +437,10 @@ class SettingsPage(QWidget):
     theme_changed = Signal()
     purge_toggled = Signal()
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, reg_settings=None) -> None:
         super().__init__()
         self.settings = settings
+        self.reg = reg_settings
         inner = QWidget()
         lay = QVBoxLayout(inner)
         lay.addWidget(page_title(t("page.settings"), t("page.settings.sub")))
@@ -475,9 +476,52 @@ class SettingsPage(QWidget):
         warn = Card(theme.TINT_HIGH)
         warn.lay.addWidget(wrapped_label(t("settings.purge_warning")))
         lay.addWidget(warn)
+        if self.reg is not None:
+            lay.addWidget(self._regclean_card())
         lay.addStretch(1)
         outer = QVBoxLayout(self)
         outer.addWidget(_scrollable(inner))
+
+    def _regclean_card(self) -> Card:
+        """إعدادات منظّف الريجستري (مجلد النسخ، ونقطة الاستعادة)؛ تُحفظ في ملفه فورًا."""
+        card = Card(theme.TINT_WARN)
+        head = QLabel(t("reg.settings.title"))
+        head.setObjectName("CardTitle")
+        card.lay.addWidget(head)
+        card.lay.addWidget(QLabel(t("reg.settings.backup_dir")))
+        row = QHBoxLayout()
+        self.backup_edit = QLineEdit(self.reg.backup_dir)
+        self.backup_edit.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        self.backup_edit.editingFinished.connect(self._save_backup_dir)
+        browse = _button(t("reg.settings.browse"), "folder")
+        browse.clicked.connect(self._browse_backup_dir)
+        row.addWidget(self.backup_edit, 1)
+        row.addWidget(browse)
+        card.lay.addLayout(row)
+        self.rp_check = QCheckBox(t("reg.settings.restore_point"))
+        self.rp_check.setChecked(bool(self.reg.restore_point))
+        self.rp_check.toggled.connect(self._save_restore_point)
+        card.lay.addWidget(self.rp_check)
+        return card
+
+    def _save_backup_dir(self) -> None:
+        """يحفظ مجلد النسخ الاحتياطية المكتوب (فارغ يُتجاهل)."""
+        text = self.backup_edit.text().strip()
+        if text:
+            self.reg.backup_dir = text
+            self.reg.save()
+
+    def _browse_backup_dir(self) -> None:
+        """يختار مجلد النسخ من نافذة اختيار المجلد."""
+        folder = QFileDialog.getExistingDirectory(self, t("reg.settings.backup_dir"), self.reg.backup_dir)
+        if folder:
+            self.backup_edit.setText(folder)
+            self._save_backup_dir()
+
+    def _save_restore_point(self, on: bool) -> None:
+        """يحفظ خيار نقطة الاستعادة قبل كل إصلاح."""
+        self.reg.restore_point = bool(on)
+        self.reg.save()
 
     def _set_bool(self, path: str, value: bool) -> None:
         """يحفظ خيارًا منطقيًّا ويُعلم النافذة (لإظهار/إخفاء زرّ التفريغ)."""

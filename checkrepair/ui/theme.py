@@ -106,12 +106,18 @@ def _stylesheet() -> str:
     QListWidget#Nav::item:hover {{ background: {rgba('#808080', 0.15)}; }}
     QListWidget#Nav::item:selected {{ background: {rgba(acc, 0.22)}; color: palette(text);
         border-right: 3px solid {acc.name()}; }}
-    QToolButton#AccordionHeader {{ border: 1px solid transparent; border-radius: 4px;
-        font-weight: 600; text-align: right; padding: 8px; }}
-    QToolButton#AccordionHeader:hover {{ background: {rgba('#808080', 0.15)}; }}
-    QToolButton#AccordionHeader:pressed {{ background: {rgba('#808080', 0.25)}; }}
-    QToolButton#AccordionHeader:focus {{ border: 1px solid {acc.name()}; }}
+    QPushButton#AccordionHeader {{ border: 1px solid transparent; border-radius: 4px;
+        font-weight: 600; text-align: left; padding: 8px; }}
+    QPushButton#AccordionHeader:hover {{ background: {rgba('#808080', 0.15)}; }}
+    QPushButton#AccordionHeader:pressed {{ background: {rgba('#808080', 0.25)}; }}
+    QPushButton#AccordionHeader:focus {{ border: 1px solid {acc.name()}; }}
     QTableWidget {{ border: 1px solid {rgba('#808080', 0.45)}; border-radius: 4px; }}
+    QTabWidget#ToolTabs::pane {{ border: 1px solid {rgba('#808080', 0.45)}; border-radius: 8px; top: -1px; }}
+    QTabWidget#ToolTabs QTabBar::tab {{ padding: 8px 16px; margin: 0 2px; border: 1px solid transparent;
+        border-top-left-radius: 4px; border-top-right-radius: 4px; }}
+    QTabWidget#ToolTabs QTabBar::tab:hover {{ background: {rgba('#808080', 0.15)}; }}
+    QTabWidget#ToolTabs QTabBar::tab:selected {{ background: {rgba(acc, 0.18)};
+        border-bottom: 3px solid {acc.name()}; font-weight: 600; }}
     """
 
 
