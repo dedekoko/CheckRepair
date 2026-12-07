@@ -1,6 +1,7 @@
 """صفحات الواجهة: اللقطة، بعد الإغلاق، وسوم التجمّعات، الإعدادات، حول."""
 from __future__ import annotations
 
+import logging
 import os
 
 from PySide6.QtCore import QTimer, Signal
@@ -11,7 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleS
                                QWidget)
 
 from .. import version
-from ..core import diagnose, logbook, pooltags, recover, report, snapshot, winmem
+from ..core import actions, diagnose, logbook, pooltags, recover, report, snapshot, winmem
 from ..core.settings import SCHEMA, THEMES, Settings
 from ..fmt import fmt_bytes, ltr
 from ..strings import t
@@ -93,6 +94,16 @@ class SnapshotPage(QWidget):
         self.recover_card.lay.addWidget(title)
         self.recover_text = wrapped_label("")
         self.recover_card.lay.addWidget(self.recover_text)
+        self.pick_hint = wrapped_label(t("recover.pick_hint"))
+        self.pick_hint.setObjectName("Subtle")
+        self.recover_card.lay.addWidget(self.pick_hint)
+        self.pick_box = QVBoxLayout()
+        self.recover_card.lay.addLayout(self.pick_box)
+        self.close_btn = _button(t("recover.close_btn"), "purge", "Danger")
+        self.close_btn.clicked.connect(self.close_selected)
+        self.recover_card.lay.addWidget(self.close_btn)
+        self._picks: list[tuple[QCheckBox, recover.Candidate]] = []
+        self._rec: recover.Recoverable | None = None
         self.recover_card.setVisible(False)
         self.body.addWidget(self.recover_card)
 
@@ -123,7 +134,8 @@ class SnapshotPage(QWidget):
         rec = recover.analyze(snap, self.settings.diagnose_cfg())
         self._report_text = report.snapshot_report(snap, findings, top_n, rec)
         self.summary.setText("\n".join(report.summary_lines(snap)))
-        self.recover_text.setText("\n".join(report.recover_lines(rec)))
+        self.recover_text.setText("\n".join(report.recover_lines(rec, items=False)))
+        self._fill_picks(rec)
         self.recover_card.setVisible(True)
         while self.findings_box.count():
             item = self.findings_box.takeAt(0)
@@ -139,6 +151,62 @@ class SnapshotPage(QWidget):
             for c, text in enumerate((p.name, str(p.pid), ltr(fmt_bytes(p.private)))):
                 self.table.setItem(r, c, QTableWidgetItem(text))
         self.refresh_visibility()
+
+    def _fill_picks(self, rec: recover.Recoverable) -> None:
+        """يبني لكل مرشّح مربع اختيار بشرحه وأهمية استعماله، ويعطّل ما لا يجوز إغلاقه."""
+        self._rec = rec
+        self._picks = []
+        while self.pick_box.count():
+            item = self.pick_box.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        for c in rec.candidates:
+            box = QCheckBox(t("recover.pick", name=c.name, size=fmt_bytes(c.private), count=str(c.count)))
+            reason = actions.can_close(c)
+            if reason:
+                box.setEnabled(False)
+                box.setToolTip(t(reason))
+            detail = "\n".join([report.candidate_detail(c)] + report.candidate_usage_lines(c, rec.active_cpu_pct))
+            note = wrapped_label(detail)
+            note.setObjectName("Subtle")
+            self.pick_box.addWidget(box)
+            self.pick_box.addWidget(note)
+            self._picks.append((box, c))
+        has = bool(self._picks)
+        self.pick_hint.setVisible(has)
+        self.close_btn.setVisible(has)
+
+    def selected_candidates(self) -> list[recover.Candidate]:
+        """المرشّحون الذين عُلِّمت مربعاتهم."""
+        return [c for box, c in self._picks if box.isChecked() and box.isEnabled()]
+
+    def close_selected(self) -> None:
+        """يؤكّد مع المستخدم ثم يطلب إغلاق المحدد لطيفًا، ثم يعيد قياس الذاكرة بعد فسحة الاستقرار."""
+        chosen = self.selected_candidates()
+        if not chosen:
+            self.status.setText(t("recover.none_selected"))
+            return
+        names = "\n".join(f"• {c.name}" for c in chosen)
+        answer = QMessageBox.warning(self, t("action.confirm_title"), t("action.confirm_body", names=names),
+                                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                     QMessageBox.StandardButton.No)
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        before = self.snap.avail_phys if self.snap else 0
+        results = actions.close_many(chosen)
+        logging.getLogger(logbook.LOGGER_NAME).info("close requested: %s", [(r.name, r.ok) for r in results])
+        refused = [t("action.refused", name=r.name, reason=t(r.reason)) for r in results if not r.ok]
+        self.status.setText(t("action.running"))
+        settle = int(self.settings.get("diagnose.close_settle_seconds")) * 1000
+        QTimer.singleShot(settle, lambda: self._after_close(results, before, refused))
+
+    def _after_close(self, results: list, before: int, refused: list[str]) -> None:
+        """يلتقط لقطة جديدة ويعرض الفرق الفعلي في المتاح، مع ما رُفض."""
+        self.capture()
+        after = self.snap.avail_phys if self.snap else 0
+        done = t("action.done", ok=str(sum(r.ok for r in results)), total=str(len(results)),
+                 before=fmt_bytes(before), after=fmt_bytes(after), delta=fmt_bytes(after - before, signed=True))
+        self.status.setText("\n".join([done] + refused))
 
     def copy_report(self) -> None:
         """ينسخ تقرير المشكلة (الإصدار والنظام واللقطة وآخر السجلّ، بلا مسارات شخصية)."""

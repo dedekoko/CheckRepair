@@ -90,3 +90,31 @@ def test_ui_builds_and_shows_snapshot():
     win.pool_page.show_snapshot(win.snapshot_page.snap)
     from checkrepair import version
     assert version.base_version() in win.windowTitle()
+
+
+@windows_only
+def test_ui_candidates_have_checkboxes_and_close_button():
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication
+
+    from checkrepair.core import recover
+    from checkrepair.ui import theme
+    from checkrepair.ui.main_window import MainWindow
+
+    from .helpers import MIB
+
+    app = QApplication.instance() or QApplication([])
+    theme.apply(app, "light")
+    win = MainWindow(Settings())
+    page = win.snapshot_page
+    s = snap(procs=[proc(1, "big.exe", 900), proc(2, "svchost.exe", 900), proc(3, "vmmemWSL", 2000)])
+    s.procs[0].cpu_pct = 0.0
+    page.show_snapshot(s)
+    boxes = {c.name: b for b, c in page._picks}
+    assert set(boxes) == {"big.exe", "vmmemWSL"}  # العمليات النظامية ليست مرشّحة أصلًا
+    assert all(b.isEnabled() and not b.isChecked() for b in boxes.values())
+    assert not page.close_btn.isHidden()
+    assert page.selected_candidates() == []
+    boxes["big.exe"].setChecked(True)
+    assert [c.name for c in page.selected_candidates()] == ["big.exe"]
+    assert isinstance(page._rec, recover.Recoverable) and page._rec.candidates[0].private >= 900 * MIB

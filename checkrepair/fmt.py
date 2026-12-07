@@ -45,3 +45,14 @@ RLM = "‏"
 def rtl_line(text: str) -> str:
     """يبدأ السطر بعلامة اتجاه من اليمين إلى اليسار (RLM) كي يُرسم السطر عربيًّا ولو بدأ باسم لاتيني."""
     return RLM + text
+
+
+def fmt_age(seconds: float) -> str:
+    """مدّة مقروءة بالعربية: `3 س 20 د` أو `2 يوم`. تُركَّب من مفاتيح `age.*` وبأرقام 0-9."""
+    from .strings import t  # استيراد متأخّر: strings يستورد fmt
+    minutes = int(max(seconds, 0) // 60)
+    if minutes >= 2880:
+        return t("age.days", n=str(minutes // 1440))
+    if minutes >= 60:
+        return t("age.hours", h=str(minutes // 60), m=str(minutes % 60))
+    return t("age.minutes", m=str(max(minutes, 1)))
