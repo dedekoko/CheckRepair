@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>CheckRepair — نموذج تصوري: الشاشة الرئيسية بثلاثة اختيارات</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#F3F3F3; --surface:#FFFFFF; --text:#1A1A1A; --text2:#5D5D5D; --line:#D6D6D6; --nav:#EDEDED;
+  --acc:#0F6CBD; --acc-text:#FFFFFF;
+  --blue:#0F6CBD; --green:#107C10; --orange:#CA5010; --red:#C42B1C; --yellow:#B8860B;
+  --shadow:0 2px 8px rgba(0,0,0,.12);
+}
+:root[data-theme="dark"]{
+  --bg:#202020; --surface:#2B2B2B; --text:#FFFFFF; --text2:#C5C5C5; --line:#454545; --nav:#262626;
+  --acc:#60CDFF; --acc-text:#000000; --shadow:0 2px 8px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#888;font-family:"Segoe UI",Tahoma,sans-serif;font-size:14px;color:var(--text);padding:24px}
+.window{max-width:1180px;margin:0 auto;background:var(--bg);border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,.35);overflow:hidden;border:1px solid var(--line)}
+.titlebar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--nav);border-bottom:1px solid var(--line);font-size:12px}
+.titlebar .grow{flex:1}
+.titlebar button{font:inherit}
+.frame{display:flex;min-height:640px}
+nav{width:230px;background:var(--nav);border-left:1px solid var(--line);padding:10px 6px;flex-shrink:0}
+nav .brand{display:flex;align-items:center;gap:10px;padding:8px 10px 14px;font-weight:600;font-size:16px}
+nav a{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:2px 4px;border-radius:4px;cursor:pointer;color:var(--text);text-decoration:none}
+nav a:hover{background:rgba(128,128,128,.15)}
+nav a.active{background:rgba(15,108,189,.18);border-right:3px solid var(--acc)}
+nav hr{border:0;border-top:1px solid var(--line);margin:8px 6px}
+nav .sub{padding:4px 12px 2px;font-size:11px;color:var(--text2)}
+main{flex:1;padding:22px 26px;min-width:0}
+.page{display:none}.page.active{display:block}
+h1{font-size:24px;font-weight:600;margin:0 0 4px}
+.lead{color:var(--text2);margin:0 0 18px}
+svg.i{width:22px;height:22px;flex-shrink:0}
+svg.big{width:40px;height:40px}
+/* بطاقات الاختيار الثلاثة */
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tool{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:.12s}
+.tool:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.tool h2{margin:0;font-size:18px}
+.tool p{margin:0;color:var(--text2)}
+.tool ul{margin:0;padding:0 18px 0 0;color:var(--text2);line-height:1.8}
+.tool .status{margin-top:auto;padding:8px 10px;border-radius:4px;background:color-mix(in srgb,var(--c) 10%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);font-size:13px}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;color:#fff;background:var(--c)}
+button.btn{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:4px;padding:6px 16px;min-height:32px;cursor:pointer}
+button.btn:hover{background:rgba(128,128,128,.15)}
+button.accent{background:var(--acc);color:var(--acc-text);border-color:transparent;font-weight:600}
+button.accent:hover{filter:brightness(1.1)}
+button.danger{background:var(--red);color:#fff;border-color:#8E1F14;font-weight:600}
+button.danger:hover{background:#A52315}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.quick{margin-top:18px;background:var(--surface);border:1px dashed var(--line);border-radius:8px;padding:14px 16px;display:flex;align-items:center;gap:14px}
+.quick .grow{flex:1}
+.note{font-size:12px;color:var(--text2)}
+/* تبويبات داخل كل أداة */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{font:inherit;background:none;border:0;border-bottom:3px solid transparent;padding:8px 16px;cursor:pointer;color:var(--text2)}
+.tabs button.on{color:var(--text);border-bottom-color:var(--c);font-weight:600}
+.tab{display:none}.tab.on{display:block}
+/* بطاقات الأقسام */
+.card{background:color-mix(in srgb,var(--c) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:8px;padding:12px 16px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:15px}
+.card p{margin:3px 0}
+.pick{display:flex;gap:10px;align-items:stretch;margin:8px 0}
+.pick .bar{width:6px;border-radius:3px;flex-shrink:0}
+.pick .body{flex:1}
+.pick label{display:flex;gap:8px;align-items:center;font-weight:600}
+.legend span{margin-left:14px;white-space:nowrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:4px}
+table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th{background:rgba(128,128,128,.12);font-weight:600}
+/* أكورديون مغلق افتراضيًّا بسهم في البداية (يمين) */
+details{background:color-mix(in srgb,var(--c) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:8px;margin-bottom:10px}
+summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:600;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"◀";font-size:11px;transition:transform .15s;display:inline-block}
+details[open] summary::before{transform:rotate(-90deg)}
+details .inner{padding:0 14px 12px;color:var(--text2)}
+.sev{font-size:11px;font-weight:600;padding:1px 8px;border-radius:10px;color:#fff}
+.s-high{background:var(--red)}.s-med{background:var(--orange)}.s-info{background:var(--blue)}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);right:0;background:#C42B1C;color:#fff;border:1px solid #8E1F14;border-radius:4px;padding:4px 8px;font-size:12px;white-space:nowrap;z-index:5}
+.ghost{opacity:.55}
+.flag{background:#FFF4CE;color:#5B4B00;border:1px solid #E6C84A;border-radius:6px;padding:8px 12px;margin-bottom:14px;font-size:13px}
+:root[data-theme="dark"] .flag{background:#433519;color:#FCE100;border-color:#7A6410}
+</style>
+</head>
+<body>
+
+<!-- أيقونات ملوّنة: لكل أداة لونها -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="ic-home" viewBox="0 0 24 24"><path d="M12 3 3 11h2v9h5v-6h4v6h5v-9h2z" fill="#0F6CBD"/></symbol>
+  <symbol id="ic-mem" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#0F6CBD"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" stroke="#0F6CBD" stroke-width="2" stroke-linecap="round"/><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="#fff"/></symbol>
+  <symbol id="ic-scan" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="#107C10"/><path d="m8 12 3 3 5-6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-reg" viewBox="0 0 24 24"><path d="M14 2 9 12l3 1-4 9 12-12-4 0 3-8z" fill="#CA5010"/><circle cx="6" cy="6" r="2" fill="#CA5010"/><circle cx="4" cy="12" r="1.4" fill="#CA5010"/></symbol>
+  <symbol id="ic-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="#8764B8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#8764B8" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#0099BC"/><path d="M12 11v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="#fff"/></symbol>
+</svg>
+
+<div class="window">
+  <div class="titlebar">
+    <svg class="i" style="width:16px;height:16px"><use href="#ic-mem"/></svg>
+    <b>CheckRepair — فحص وصيانة ويندوز</b>
+    <span class="grow"></span>
+    <span class="note">نموذج تصوري، لا وظائف حقيقية فيه</span>
+    <button class="btn" id="themeBtn" style="min-height:24px;padding:2px 10px">داكن / فاتح</button>
+  </div>
+  <div class="frame">
+    <nav>
+      <div class="brand"><svg class="i"><use href="#ic-mem"/></svg> CheckRepair</div>
+      <a data-go="home" class="active"><svg class="i"><use href="#ic-home"/></svg>الرئيسية</a>
+      <hr><div class="sub">الأدوات</div>
+      <a data-go="mem"><svg class="i"><use href="#ic-mem"/></svg>تشخيص الذاكرة</a>
+      <a data-go="scan"><svg class="i"><use href="#ic-scan"/></svg>فحص أخطاء النظام</a>
+      <a data-go="reg"><svg class="i"><use href="#ic-reg"/></svg>منظّف الريجستري</a>
+      <hr>
+      <a data-go="settings"><svg class="i"><use href="#ic-set"/></svg>الإعدادات</a>
+      <a data-go="about"><svg class="i"><use href="#ic-info"/></svg>حول</a>
+    </nav>
+
+    <main>
+      <!-- ============ الرئيسية ============ -->
+      <section class="page active" id="home">
+        <h1>ماذا تريد أن تفعل بجهازك؟</h1>
+        <p class="lead">ثلاث أدوات في برنامج واحد. اختر واحدة، وكلها تفحص أولًا ولا تغيّر شيئًا إلا بقرارك.</p>
+
+        <div class="tools">
+          <div class="tool" style="--c:var(--blue)" data-go="mem">
+            <svg class="i big"><use href="#ic-mem"/></svg>
+            <h2>تشخيص الذاكرة</h2>
+            <p>أين ذهبت الذاكرة، وما الذي يمكن استرجاعه فعلًا؟</p>
+            <ul><li>لقطة وأدلة وتجمّعات النواة</li><li>أهمية كل برنامج بشريط ملوّن</li><li>إغلاق المحدد بتأكيد</li></ul>
+            <div class="status">آخر لقطة: المتاح <span class="ltr">12.67 GB</span><br>وأكبر مستهلك <span class="ltr">vmmemWSL</span></div>
+            <button class="btn accent">افتح</button>
+          </div>
+          <div class="tool" style="--c:var(--green)" data-go="scan">
+            <svg class="i big"><use href="#ic-scan"/></svg>
+            <h2>فحص أخطاء النظام</h2>
+            <p>لماذا يتعطّل الجهاز أو يعيد التشغيل؟ احتمالات بأدلتها.</p>
+            <ul><li>سجلات الأحداث لآخر 7 أيام</li><li>السجلّ وسلامة ملفات النظام</li><li>إصلاح بموافقتك على كل إجراء</li></ul>
+            <div class="status">لم يُجرَ فحص بعد<br>الفحص للقراءة فقط</div>
+            <button class="btn accent">افتح</button>
+          </div>
+          <div class="tool" style="--c:var(--orange)" data-go="reg">
+            <svg class="i big"><use href="#ic-reg"/></svg>
+            <h2>منظّف الريجستري</h2>
+            <p>بقايا برامج محذوفة ومسارات ميتة، بحذف محافظ بدليل.</p>
+            <ul><li>8 فئات من البقايا</li><li>نسخة <span class="ltr">.reg</span> قبل كل حذف</li><li>استعادة بضغطة واحدة</li></ul>
+            <div class="status">لم يُفحص بعد<br>لا يحذف إلا ما له دليل</div>
+            <button class="btn accent">افتح</button>
+          </div>
+        </div>
+
+        <div class="quick">
+          <svg class="i"><use href="#ic-scan"/></svg>
+          <div class="grow"><b>فحص سريع للثلاثة معًا</b> <span class="badge" style="--c:var(--yellow)">اقتراح</span><br>
+            <span class="note">يشغّل القراءة فقط من الأدوات الثلاث ويعرض ملخّصًا واحدًا. لا يحذف ولا يصلح.</span></div>
+          <button class="btn">ابدأ الفحص السريع</button>
+        </div>
+      </section>
+
+      <!-- ============ تشخيص الذاكرة ============ -->
+      <section class="page" id="mem" style="--c:var(--blue)">
+        <h1>تشخيص الذاكرة</h1>
+        <p class="lead">هذا هو CheckRepair الحالي بكامل واجهته، صار قسمًا من البرنامج الأكبر.</p>
+        <div class="tabs" data-tabs>
+          <button class="on" data-tab="m1">اللقطة</button><button data-tab="m2">بعد الإغلاق</button><button data-tab="m3">تجمّعات النواة</button>
+        </div>
+        <div class="tab on" id="m1">
+          <div class="row" style="margin-bottom:12px">
+            <button class="btn accent">التقط لقطة</button><button class="btn">انسخ تقرير المشكلة</button><button class="btn">تشغيل كمدير</button>
+          </div>
+          <div class="card" style="--c:var(--blue)">
+            <p>الذاكرة الفعلية: المستعملة <span class="ltr">51.13 GB</span> من <span class="ltr">63.80 GB</span></p>
+            <p>المتاح (يشمل كاش Standby): <span class="ltr">12.67 GB</span></p>
+          </div>
+          <div class="card" style="--c:var(--green)">
+            <h3>ما الذي يمكن استرجاعه؟</h3>
+            <p>نعم، يمكن استرجاع حتى <span class="ltr">53.48 GB</span> بقرارك. هذا حدّ أقصى لا ضمان.</p>
+            <p class="note legend">
+              <span><i style="background:var(--red)"></i>أحمر: مهم</span><span><i style="background:var(--orange)"></i>برتقالي: متوسط</span>
+              <span><i style="background:var(--yellow)"></i>أصفر: منخفض نسبيًّا</span><span><i style="background:var(--green)"></i>أخضر: يمكن إغلاقه</span><span><i style="background:var(--blue)"></i>أزرق: غير معروف</span></p>
+            <div class="pick"><div class="bar" style="background:var(--green)"></div><div class="body">
+              <label><input type="checkbox" checked> <span class="ltr">vmmemWSL · 26.84 GB</span> · 1 عملية</label>
+              <p class="note">الأهمية: منخفضة، بلا نافذة ولا نشاط، أرجح أنه متروك. يعمل منذ 1 ساعة 51 دقيقة.</p></div></div>
+            <div class="pick"><div class="bar" style="background:var(--red)"></div><div class="body">
+              <label><input type="checkbox"> <span class="ltr">qemu-system-x86_64.exe · 9.04 GB</span> · 1 عملية</label>
+              <p class="note">الأهمية: عالية، يعمل الآن (معالج <span class="ltr">10.0%</span>).</p></div></div>
+            <div class="pick"><div class="bar" style="background:var(--orange)"></div><div class="body">
+              <label><input type="checkbox"> <span class="ltr">claude.exe · 5.14 GB</span> · 17 عملية</label>
+              <p class="note">الأهمية: متوسطة، مفتوح بنافذة لكنه خامل الآن.</p></div></div>
+            <button class="btn danger" data-tip="يطلب إغلاقًا لطيفًا، والبرنامج يسأل عن حفظ عملك">أغلق المحدد</button>
+          </div>
+          <details style="--c:var(--orange)"><summary>Non-paged Pool مرتفع <span class="sev s-med">متوسط</span></summary><div class="inner">شرح الاحتمال وأدلته.</div></details>
+        </div>
+        <div class="tab" id="m2"><div class="card" style="--c:var(--blue)"><h3>بعد الإغلاق</h3><p>التقط لقطة قبل، أغلق برنامجًا، ثم احكم بدليل على ما عاد فعلًا.</p></div></div>
+        <div class="tab" id="m3"><div class="card" style="--c:var(--blue)"><h3>تجمّعات النواة</h3><p>أكبر الوسوم، ومن يتضخّم، وأمر البحث عن التعريف المالك.</p></div></div>
+      </section>
+
+      <!-- ============ فحص أخطاء النظام ============ -->
+      <section class="page" id="scan" style="--c:var(--green)">
+        <h1>فحص أخطاء النظام</h1>
+        <p class="lead">أدلة من سجلات ويندوز والسجلّ والملفات، وأنت تقرر ما يُصلَح.</p>
+        <div class="tabs" data-tabs>
+          <button class="on" data-tab="s1">الفحص</button><button data-tab="s2">الإصلاح</button><button data-tab="s3">التقارير</button>
+        </div>
+        <div class="tab on" id="s1">
+          <div class="row" style="margin-bottom:12px">
+            <button class="btn accent">ابدأ الفحص</button>
+            <label class="note">آخر <input type="number" value="7" style="width:56px"> يومًا</label>
+          </div>
+          <div class="card" style="--c:var(--green)"><p>مصادر الفحص: <b>سجلات الأحداث</b> · <b>السجلّ</b> · <b>سلامة الملفات</b> · <b>الذاكرة</b></p></div>
+          <details style="--c:var(--red)"><summary>أخطاء كرت الشاشة المتكررة <span class="sev s-high">مرتفع</span> <span class="note">الثقة: مرتفعة</span></summary><div class="inner">أدلة الأحداث بتواريخها وأرقامها.</div></details>
+          <details style="--c:var(--orange)"><summary>AppInit_DLLs مفعّل <span class="sev s-med">متوسط</span></summary><div class="inner">المفتاح وقيمته والمكتبات.</div></details>
+          <details style="--c:var(--blue)"><summary>الذاكرة المتاحة منخفضة وقت الفحص <span class="sev s-info">معلومة</span></summary><div class="inner">لقطة زمنية.</div></details>
+        </div>
+        <div class="tab" id="s2"><div class="card" style="--c:var(--green)"><h3>الإصلاح بموافقتك</h3><p>كل إجراء يظهر بأوامره الحرفية ويُنفَّذ وحده بعد موافقتك، وتُحفظ نسخة <span class="ltr">.reg</span> قبل أي تعديل في السجلّ.</p></div></div>
+        <div class="tab" id="s3"><div class="card" style="--c:var(--green)"><h3>التقارير</h3><p>تقارير <span class="ltr">TXT / HTML</span> محفوظة بتواريخها.</p></div></div>
+      </section>
+
+      <!-- ============ منظّف الريجستري ============ -->
+      <section class="page" id="reg" style="--c:var(--orange)">
+        <h1>منظّف الريجستري</h1>
+        <p class="lead">يفحص ولا يغيّر شيئًا. تختار أنت، ولا يُحذف إلا ما له دليل.</p>
+        <div class="tabs" data-tabs>
+          <button class="on" data-tab="r1">الفحص والعناصر</button><button data-tab="r2">النسخ والاستعادة</button>
+        </div>
+        <div class="tab on" id="r1">
+          <div class="row" style="margin-bottom:12px">
+            <button class="btn accent">افحص</button><button class="btn">تشغيل كمدير</button>
+            <label class="note"><input type="checkbox" checked> نقطة استعادة للنظام قبل الحذف</label>
+          </div>
+          <table>
+            <tr><th></th><th>الفئة</th><th>العناصر</th><th>الدليل</th></tr>
+            <tr><td><input type="checkbox" checked></td><td>بقايا البرامج المُزالة</td><td>12</td><td>مسار التثبيت غير موجود</td></tr>
+            <tr><td><input type="checkbox" checked></td><td>بدء التشغيل</td><td>5</td><td>الملف المشار إليه محذوف</td></tr>
+            <tr><td><input type="checkbox"></td><td>مسارات التطبيقات</td><td>9</td><td>ملف تنفيذي غير موجود</td></tr>
+            <tr><td><input type="checkbox"></td><td>اقترانات الملفات</td><td>7</td><td>البرنامج المقترن محذوف</td></tr>
+            <tr><td><input type="checkbox"></td><td>آثار <span class="ltr">MuiCache</span></td><td>8</td><td>مسارات ميتة</td></tr>
+          </table>
+          <p class="note">8 فئات بالمجمل، والمعروض عيّنة. المناطق الحساسة في النظام محمية بقائمة ثابتة.</p>
+          <button class="btn danger" data-tip="تُحفظ نسخة .reg تلقائيًّا قبل الحذف">احذف المحدد</button>
+        </div>
+        <div class="tab" id="r2"><div class="card" style="--c:var(--orange)"><h3>النسخ والاستعادة</h3><p>كل حذف له نسخة <span class="ltr">.reg</span> بوقتها، واستعادتها بضغطة واحدة.</p></div></div>
+      </section>
+
+      <section class="page" id="settings"><h1>الإعدادات</h1><p class="lead">إعدادات مشتركة (المظهر، المجلدات)، وقسم لكل أداة (عتبات الذاكرة، أيام الفحص، حماية الريجستري). تُقرأ كلها من ملف افتراضيات واحد.</p></section>
+      <section class="page" id="about"><h1>حول</h1><p class="lead">اسم البرنامج وإصداره واحد للأدوات الثلاث، وزر «انسخ تقرير المشكلة» يجمع سجلّ الثلاث.</p></section>
+    </main>
+  </div>
+</div>
+
+<script>
+// تنقّل بين الأقسام
+function go(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.dataset.go===id));
+}
+document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',()=>go(el.dataset.go)));
+// تبويبات كل أداة
+document.querySelectorAll('[data-tabs]').forEach(bar=>{
+  bar.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    const page=bar.closest('.page');
+    bar.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+    page.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.tab));
+  }));
+});
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const r=document.documentElement;
+  r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';
+});
+</script>
+</body>
+</html>
