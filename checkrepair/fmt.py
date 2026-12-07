@@ -1,0 +1,28 @@
+"""تنسيق الأرقام والأحجام. الأرقام دائمًا 0-9 (قاعدة المستخدم)، لا هندية ولا حسب لغة النظام."""
+from __future__ import annotations
+
+_UNITS = ("B", "KB", "MB", "GB", "TB")
+
+
+def fmt_bytes(n: float, signed: bool = False) -> str:
+    """حجم مقروء: `1.25 GB`. يضع `+` أمام الموجب إن `signed`، و`-` أمام السالب دائمًا.
+
+    المدخلات: عدد بايتات (يقبل سالبًا). المخرجات: نص بأرقام لاتينية ووحدة لاتينية.
+    """
+    sign = ""
+    value = float(n)
+    if value < 0:
+        sign, value = "-", -value
+    elif signed and value > 0:
+        sign = "+"
+    idx = 0
+    while value >= 1024 and idx < len(_UNITS) - 1:
+        value /= 1024
+        idx += 1
+    body = f"{value:.0f}" if idx == 0 else f"{value:.2f}"
+    return f"{sign}{body} {_UNITS[idx]}"
+
+
+def fmt_pct(ratio: float) -> str:
+    """نسبة مئوية من كسر: `0.253` ← `25%`."""
+    return f"{ratio * 100:.0f}%"
