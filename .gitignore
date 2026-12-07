@@ -16,4 +16,3 @@ SECRETS.local.*
 *.pfx
 key.properties
 keystore.properties
-checkrepair/_version.py
