@@ -268,8 +268,8 @@ class ClosePage(QWidget):
         self._result_text = report.close_report(result)
         self.result_title.setText(report.verdict_title(result))
         self.result_body.setText(report.verdict_body(result))
-        self.result_card.setStyleSheet(theme.card_style(
-            theme.TINT_OK if result.verdict.startswith("returned") else theme.TINT_WARN))
+        self.result_card.set_tint(
+            theme.TINT_OK if result.verdict.startswith("returned") else theme.TINT_WARN)
         self.result_card.setVisible(True)
         self.state.setText(t("state.done"))
         self.step2.setEnabled(False)

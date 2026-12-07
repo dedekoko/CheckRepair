@@ -26,14 +26,15 @@ def verdict_title(r: CloseResult) -> str:
 
 def verdict_body(r: CloseResult) -> str:
     """شرح الحكم بأرقامه."""
-    tags = "، ".join(f"{tag} ({fmt_bytes(size, signed=True)})" for tag, size in r.tags) or "-"
+    sep, empty = t("report.list_sep"), t("report.list_empty")
+    tags = sep.join(f"{tag} ({fmt_bytes(size, signed=True)})" for tag, size in r.tags) or empty
     return t(f"verdict.{r.verdict}.body", name=r.name, freed=fmt_bytes(r.freed),
              gain=fmt_bytes(r.gain, signed=True),
              free_gain=fmt_bytes(r.free_gain or 0, signed=True),
              standby_gain=fmt_bytes(r.standby_gain or 0, signed=True),
              pool_gain=fmt_bytes(r.pool_gain, signed=True),
              others=fmt_bytes(r.others), tags=tags,
-             pids="، ".join(str(p) for p in r.alive) or "-")
+             pids=sep.join(str(p) for p in r.alive) or empty)
 
 
 def summary_lines(snap: Snapshot) -> list[str]:
