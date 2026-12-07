@@ -11,7 +11,8 @@
     "close_min_mib": 100,
     "close_settle_seconds": 3,
     "recover_min_mib": 500,
-    "active_cpu_pct": 1.0
+    "active_cpu_pct": 1.0,
+    "idle_cold_ratio": 0.5
   },
   "snapshot": {
     "top_processes": 15,

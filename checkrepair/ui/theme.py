@@ -17,6 +17,10 @@ TINT_INFO = "#0F6CBD"
 TINT_WARN = "#CA5010"
 TINT_HIGH = "#C42B1C"
 TINT_OK = "#107C10"
+TINT_CAUTION = "#B8860B"  # أصفر داكن مقروء على الفاتح والداكن
+# لون شريط الأهمية: أحمر مهم، برتقالي متوسط، أصفر منخفض نسبيًّا، أخضر يمكن إغلاقه، أزرق غير معروف
+LEVEL_COLOR = {"active": TINT_HIGH, "open": TINT_WARN, "stale": TINT_CAUTION,
+               "background": TINT_OK, "unknown": TINT_INFO}
 SEVERITY_TINT = {"high": TINT_HIGH, "medium": TINT_WARN, "info": TINT_INFO}
 _TINTS = (TINT_INFO, TINT_WARN, TINT_HIGH, TINT_OK)
 
@@ -62,6 +66,12 @@ def _card_rules(dark: bool) -> str:
         for tint in _TINTS)
 
 
+def _level_rules() -> str:
+    """قواعد شريط الأهمية الملوّن لكل مستوى (عرض ثابت وزوايا مستديرة)."""
+    return "\n".join(f'    QFrame#LevelBar[level="{k}"] {{ background: {v}; border-radius: 3px; }}'
+                     for k, v in LEVEL_COLOR.items())
+
+
 def _stylesheet() -> str:
     acc = QApplication.palette().color(QPalette.ColorRole.Accent)
     dark = is_dark()
@@ -73,6 +83,7 @@ def _stylesheet() -> str:
     QToolTip {{ background: {RED_BG}; color: #FFFFFF; border: 1px solid {RED_BORDER};
         border-radius: 4px; padding: 4px 8px; font-size: {PT_CAPTION}pt; }}
 {_card_rules(dark)}
+{_level_rules()}
     QLabel#PageTitle {{ font-size: {PT_TITLE}pt; font-weight: 600; }}
     QLabel#Subtle {{ color: {text2}; }}
     QLabel#CardTitle {{ font-size: {PT_BODY_LARGE}pt; font-weight: 600; }}

@@ -24,6 +24,17 @@ class Card(QFrame):
         theme.apply_tint(self, tint)
 
 
+class LevelBar(QFrame):
+    """شريط عمودي ملوّن بجانب بند يدلّ على أهميته؛ لونه من `theme.LEVEL_COLOR` عبر ورقة النمط."""
+
+    def __init__(self, level: str, tip: str = "", parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("LevelBar")
+        self.setFixedWidth(6)
+        self.setProperty("level", level)
+        self.setToolTip(tip)
+
+
 class Accordion(QFrame):
     """أكورديون مغلق افتراضيًّا، بسهم في بداية عنوانه (يمين الصفحة العربية) يدور عند الفتح."""
 
