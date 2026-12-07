@@ -1,0 +1,300 @@
+"""فحص مواضع الحقن الشائعة في السجلّ: AppInit_DLLs، وIFEO، وPATH، ومفاتيح التشغيل التلقائي.
+
+القراءة تتم عبر winreg (مكتبة ويندوز القياسية) للقراءة فقط؛ لا يكتب هذا الوحدة أي قيمة.
+الدوال التي تُحلّل القيم (analyze_*) نقية لتُختبر بلا سجلّ حقيقي.
+"""
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass
+
+from .i18n import t
+from .models import Finding
+
+try:  # winreg متاحة على ويندوز فقط؛ الاختبارات النقية لا تحتاجها
+    import winreg
+except ImportError:  # pragma: no cover - على غير ويندوز
+    winreg = None
+
+WINDOWS_KEY = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows"
+IFEO_KEY = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options"
+RUN_KEYS = (
+    (r"HKLM", r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
+    (r"HKLM", r"SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce"),
+    (r"HKCU", r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
+    (r"HKCU", r"SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce"),
+)
+PROTECTED_EXES = ("cmd.exe", "powershell.exe")  # البرامج الحسّاسة التي يُتوقّع أن لا تُعاد توجيهها
+SUSPICIOUS_DIR_MARKERS = ("\\temp\\", "\\appdata\\local\\temp", "\\downloads\\")
+
+
+@dataclass(frozen=True)
+class RegistryValue:
+    """قيمة واحدة مقروءة من السجلّ: المسار والاسم والقيمة كنص."""
+
+    hive: str
+    key: str
+    name: str
+    data: str
+
+
+# ---------- القراءة من السجلّ (تعتمد على ويندوز) ----------
+
+def read_key_values(hive_name: str, key_path: str) -> list[RegistryValue]:
+    """يقرأ كل القيم المباشرة لمفتاح، ويُرجع قائمة فارغة إن لم يوجد المفتاح.
+
+    المدخلات: اسم الخلية (HKLM أو HKCU) والمسار. يُعيد القراءة فقط.
+    """
+    if winreg is None:
+        return []
+    hive = winreg.HKEY_LOCAL_MACHINE if hive_name == "HKLM" else winreg.HKEY_CURRENT_USER
+    values: list[RegistryValue] = []
+    try:
+        with winreg.OpenKey(hive, key_path, 0, winreg.KEY_READ) as key:
+            index = 0
+            while True:
+                try:
+                    name, data, _ = winreg.EnumValue(key, index)
+                except OSError:
+                    break
+                values.append(RegistryValue(hive_name, key_path, name, str(data)))
+                index += 1
+    except OSError:
+        return []
+    return values
+
+
+def list_subkeys(hive_name: str, key_path: str) -> list[str]:
+    """يُرجع أسماء المفاتيح الفرعية المباشرة، أو قائمة فارغة إن تعذّرت القراءة."""
+    if winreg is None:
+        return []
+    hive = winreg.HKEY_LOCAL_MACHINE if hive_name == "HKLM" else winreg.HKEY_CURRENT_USER
+    names: list[str] = []
+    try:
+        with winreg.OpenKey(hive, key_path, 0, winreg.KEY_READ) as key:
+            index = 0
+            while True:
+                try:
+                    names.append(winreg.EnumKey(key, index))
+                except OSError:
+                    break
+                index += 1
+    except OSError:
+        return []
+    return names
+
+
+def read_path_values() -> dict[str, str]:
+    """يقرأ PATH من النطاقين (system وuser) ويُرجع القيم الخام للتحليل."""
+    return {
+        "system": next((v.data for v in read_key_values("HKLM", r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment") if v.name.lower() == "path"), ""),
+        "user": next((v.data for v in read_key_values("HKCU", r"Environment") if v.name.lower() == "path"), ""),
+    }
+
+
+# ---------- التحليل (نقي) ----------
+
+def analyze_appinit(load_flag: str, dll_list: str, file_exists=os.path.exists) -> list[Finding]:
+    """يحلّل AppInit_DLLs: كل DLL محمّل في كل عملية يحتاج تدقيقًا.
+
+    المدخلات: قيمة LoadAppInit_DLLs، وقيمة AppInit_DLLs، ودالة فحص وجود الملف للاختبار.
+    يعطي احتمالًا عند تفعيل التحميل مع وجود DLL، ويرفع الخطورة إن كان الملف مفقودًا.
+    """
+    dlls = [d.strip().strip('"') for d in re.split(r"[ ,;]+", dll_list or "") if d.strip()]
+    if str(load_flag).strip() not in ("1", "0x1") or not dlls:
+        return []
+    evidence = [
+        t("registry.appinit.evidence", dll=d) + ("" if file_exists(d) else t("registry.appinit.evidence_missing"))
+        for d in dlls
+    ]
+    missing = any(not file_exists(d) for d in dlls)
+    return [
+        Finding(
+            key="appinit-dlls",
+            category="registry",
+            severity="high" if missing else "medium",
+            confidence="مرتفعة",
+            title=t("registry.appinit.title"),
+            explanation=t("registry.appinit.explanation") + (t("registry.appinit.explanation_missing") if missing else ""),
+            suggestion=t("registry.appinit.suggestion"),
+            evidence=evidence,
+            fix_data={"hive": "HKLM", "key": WINDOWS_KEY},
+        )
+    ]
+
+
+def analyze_ifeo(entries: list[tuple[str, str]]) -> list[Finding]:
+    """يحلّل مفاتيح IFEO: وجود Debugger على ملف تنفيذي يعيد توجيه تشغيله.
+
+    المدخلات: أزواج (اسم الملف التنفيذي، قيمة Debugger). المخرجات: احتمال لكل توجيه.
+    التوجيه على cmd.exe أو powershell.exe يُعدّ مرتفع الخطورة لأنه يغيّر برنامجًا أساسيًّا.
+    """
+    findings: list[Finding] = []
+    for exe_name, debugger in entries:
+        if not debugger.strip():
+            continue
+        protected = exe_name.lower() in PROTECTED_EXES
+        findings.append(
+            Finding(
+                key=f"ifeo-{exe_name.lower()}",
+                category="registry",
+                severity="critical" if protected else "medium",
+                confidence="مرتفعة",
+                title=t("registry.ifeo.title", name=exe_name),
+                explanation=t("registry.ifeo.explanation") + (t("registry.ifeo.explanation_protected") if protected else ""),
+                suggestion=t("registry.ifeo.suggestion"),
+                evidence=[t("registry.ifeo.evidence", name=exe_name, debugger=debugger.strip())],
+                fix_data={"hive": "HKLM", "key": f"{IFEO_KEY}\\{exe_name}", "value": "Debugger"},
+            )
+        )
+    return findings
+
+
+def analyze_path(
+    system_path: str,
+    user_path: str,
+    system_root: str,
+    dir_exists=os.path.isdir,
+    file_in_dir=lambda d, f: os.path.isfile(os.path.join(d, f)),
+) -> list[Finding]:
+    """يحلّل PATH: هل System32 موجود؟ وهل يسبقه مجلد يحوي cmd.exe أو powershell.exe؟
+
+    المدخلات: PATH النظام والمستخدم، ومسار ويندوز، ودوال فحص للاختبار.
+    الخطر الحقيقي هو مجلد قبل System32 يحوي نسخة من cmd أو powershell، فيُشغَّل بدلها.
+    """
+    findings: list[Finding] = []
+    sys32 = os.path.join(system_root, "System32").lower()
+    combined = [("system", p) for p in system_path.split(";") if p.strip()]
+    combined += [("user", p) for p in user_path.split(";") if p.strip()]
+    if not any(os.path.normcase(p.strip()).lower() == sys32 for _, p in combined):
+        findings.append(
+            Finding(
+                key="path-no-system32",
+                category="registry",
+                severity="high",
+                confidence="مرتفعة",
+                title=t("registry.path_no_system32.title"),
+                explanation=t("registry.path_no_system32.explanation"),
+                suggestion=t("registry.path_no_system32.suggestion"),
+                evidence=[t("registry.path_no_system32.evidence")],
+            )
+        )
+    for scope, raw in combined:
+        entry = os.path.expandvars(raw.strip().strip('"'))
+        low = entry.lower()
+        if any(marker in low + "\\" for marker in SUSPICIOUS_DIR_MARKERS):
+            findings.append(
+                Finding(
+                    key=f"path-temp-{low}",
+                    category="registry",
+                    severity="medium",
+                    confidence="متوسطة",
+                    title=t("registry.path_temp.title"),
+                    explanation=t("registry.path_temp.explanation"),
+                    suggestion=t("registry.path_temp.suggestion"),
+                    evidence=[t("registry.path_evidence", scope=t(f"fix.scope_{scope}"), path=entry)],
+                    # الإدخال الخام كما في السجلّ (قبل توسيع المتغيّرات) ليُحذف هو بعينه
+                    fix_data={"scope": scope, "entry": raw.strip()},
+                )
+            )
+        if os.path.normcase(entry).lower() == sys32:
+            break  # ما بعد System32 لا يؤثر على cmd وPowerShell
+        if dir_exists(entry):
+            for exe in PROTECTED_EXES:
+                if file_in_dir(entry, exe):
+                    findings.append(
+                        Finding(
+                            key=f"path-shadow-{exe}-{low}",
+                            category="registry",
+                            severity="critical",
+                            confidence="مرتفعة",
+                            title=t("registry.path_shadow.title", exe=exe),
+                            explanation=t("registry.path_shadow.explanation", exe=exe),
+                            suggestion=t("registry.path_shadow.suggestion"),
+                            evidence=[t("registry.path_evidence", scope=t(f"fix.scope_{scope}"), path=os.path.join(entry, exe))],
+                        )
+                    )
+    return findings
+
+
+def analyze_run_entries(entries: list[RegistryValue], file_exists=os.path.exists) -> list[Finding]:
+    """يحلّل مفاتيح التشغيل التلقائي: أمر يشير إلى ملف غير موجود أو داخل مجلد مؤقت.
+
+    المدخلات: قيم Run وRunOnce من النطاقات. المخرجات: احتمال متوسط لكل مدخل مريب.
+    """
+    findings: list[Finding] = []
+    for value in entries:
+        target = _extract_exe(value.data)
+        if not target:
+            continue
+        expanded = os.path.expandvars(target)
+        missing = not file_exists(expanded)
+        suspicious_dir = any(m in expanded.lower() + "\\" for m in SUSPICIOUS_DIR_MARKERS)
+        if not (missing or suspicious_dir):
+            continue
+        reasons = []
+        if missing:
+            reasons.append(t("registry.run.reason_missing"))
+        if suspicious_dir:
+            reasons.append(t("registry.run.reason_temp"))
+        findings.append(
+            Finding(
+                key=f"run-{value.hive}-{value.name.lower()}",
+                category="registry",
+                severity="medium",
+                confidence="متوسطة",
+                title=t("registry.run.title", name=value.name),
+                explanation=t("registry.run.explanation", reasons=t("registry.run.reasons_separator").join(reasons)),
+                suggestion=t("registry.run.suggestion"),
+                evidence=[t("registry.run.evidence", hive=value.hive, path=value.key, name=value.name, data=value.data[:200])],
+                fix_data={"hive": value.hive, "key": value.key, "value": value.name},
+            )
+        )
+    return findings
+
+
+def _extract_exe(command: str) -> str:
+    """يستخرج مسار الملف التنفيذي من أمر تشغيل، مع الاسم المقتبس وغير المقتبس."""
+    command = command.strip()
+    if command.startswith('"'):
+        end = command.find('"', 1)
+        return command[1:end] if end > 0 else ""
+    match = re.match(r"(\S+?\.(?:exe|bat|cmd|com|ps1|vbs|lnk))\b", command, re.IGNORECASE)
+    return match.group(1) if match else ""
+
+
+# ---------- التجميع ----------
+
+def run_registry_checks(system_root: str) -> tuple[list[Finding], dict[str, object]]:
+    """يجمع كل فحوص السجلّ ويُرجع الاحتمالات مع حقائق تُعرض في التقرير.
+
+    المدخلات: مجلد ويندوز. المخرجات: (الاحتمالات، قاموس الحقائق للعرض).
+    """
+    findings: list[Finding] = []
+    win = read_key_values("HKLM", WINDOWS_KEY)
+    load_flag = next((v.data for v in win if v.name == "LoadAppInit_DLLs"), "0")
+    dll_list = next((v.data for v in win if v.name == "AppInit_DLLs"), "")
+    findings += analyze_appinit(load_flag, dll_list)
+
+    ifeo_entries: list[tuple[str, str]] = []
+    for sub in list_subkeys("HKLM", IFEO_KEY):
+        for v in read_key_values("HKLM", f"{IFEO_KEY}\\{sub}"):
+            if v.name.lower() == "debugger":
+                ifeo_entries.append((sub, v.data))
+    findings += analyze_ifeo(ifeo_entries)
+
+    paths = read_path_values()
+    findings += analyze_path(paths["system"], paths["user"], system_root)
+
+    run_values: list[RegistryValue] = []
+    for hive, key in RUN_KEYS:
+        run_values += read_key_values(hive, key)
+    findings += analyze_run_entries(run_values)
+
+    facts = {
+        t("registry.fact_appinit"): load_flag.strip() in ("1", "0x1"),
+        t("registry.fact_ifeo"): len(ifeo_entries),
+        t("registry.fact_run"): len(run_values),
+    }
+    return findings, facts
