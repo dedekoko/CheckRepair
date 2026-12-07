@@ -120,8 +120,11 @@ class SnapshotPage(QWidget):
         """يملأ الملخّص والاحتمالات والجدول من لقطة."""
         findings = diagnose.diagnose(snap, self.settings.diagnose_cfg())
         top_n = self.settings.get("snapshot.top_processes")
-        self._report_text = report.snapshot_report(snap, findings, top_n)
+        rec = recover.analyze(snap, self.settings.diagnose_cfg())
+        self._report_text = report.snapshot_report(snap, findings, top_n, rec)
         self.summary.setText("\n".join(report.summary_lines(snap)))
+        self.recover_text.setText("\n".join(report.recover_lines(rec)))
+        self.recover_card.setVisible(True)
         while self.findings_box.count():
             item = self.findings_box.takeAt(0)
             if item.widget():

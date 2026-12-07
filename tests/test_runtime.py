@@ -82,6 +82,11 @@ def test_ui_builds_and_shows_snapshot():
     assert win.snapshot_page.table.rowCount() > 0
     for acc in win.snapshot_page.findChildren(Accordion):
         assert not acc.is_open(), "الأكورديون مغلق افتراضيًّا"
+    page = win.snapshot_page
+    assert not page.recover_card.isHidden(), "بطاقة «ما الذي يمكن استرجاعه؟» يجب أن تظهر بعد اللقطة"
+    first_line = page.recover_text.text().split("\n")[0]
+    assert "recover." not in first_line and first_line.strip()
+    assert page.recover_text.text().count("\n") >= 2, "الجواب ثم التفصيل"
     win.pool_page.show_snapshot(win.snapshot_page.snap)
     from checkrepair import version
     assert version.base_version() in win.windowTitle()
