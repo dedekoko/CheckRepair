@@ -20,11 +20,12 @@
 ## الأوامر
 - التشغيل: `py -3 -m checkrepair`
 - الاختبار: `py -3 -m pytest -n auto` (عملية لكل نواة)
-- البناء: `py -3 build.py` يختم بصمة الـ commit ويبني `dist\CheckRepair.exe`.
+- البناء: `py -3 build.py` يرفع PATCH ويبني `dist\CheckRepair-X.Y.Z.exe` (و`dist\CheckRepair.exe`).
 
-## الإصدار
-ثلاثة مقاطع MAJOR.MINOR.PATCH في `version.json`، يُرفع عند الإصدار فقط بـ `py -3 build.py --bump patch|minor|major`.
-كل بناء يحمل بصمة الـ commit (تظهر في الواجهة مثل `1.0.0 · ba9f018`)، ومثبّت الاختبار يحملها في اسمه.
+## الإصدار (قرار المستخدم 2026-12-07)
+ثلاثة مقاطع MAJOR.MINOR.PATCH فقط في `version.json`، **بلا حروف ولا بصمة commit ولا dirty** في أي مكان
+(الواجهة، اسم الملف، موارد الملف التنفيذي). **أي تعديل يُحسب في المقطع الثالث:** كل بناء يرفع PATCH تلقائيًّا؛
+`--keep-version` يعيد البناء بالرقم نفسه، و`--bump minor|major` للمقطعين الأعلى.
 
 ## قواعد خاصة
 - **لا ادّعاء بتحرير الذاكرة:** تفريغ Standby اختياري ومطفأ ومحذَّر منه؛ التشخيص هو الأساس.

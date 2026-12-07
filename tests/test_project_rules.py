@@ -47,6 +47,8 @@ def test_dynamic_keys_exist():
         assert f"theme.{name}" in keys
     for kind in ("paged", "nonpaged"):
         assert f"kind.{kind}" in keys
+    for kind in ("app", "vm"):
+        assert f"recover.item.{kind}" in keys
 
 
 def test_no_arabic_indic_digits_anywhere():
@@ -92,7 +94,15 @@ def test_version_is_three_segments():
     assert re.fullmatch(r"\d+\.\d+\.\d+", version.base_version())
     data = json.loads((ROOT / "version.json").read_text(encoding="utf-8"))
     assert set(data) == {"major", "minor", "patch"}
-    assert version.version_string().startswith(version.base_version())
+    # قرار المستخدم: الإصدار المعروض ثلاثة أرقام فقط، بلا حروف ولا بصمة ولا dirty
+    assert version.version_string() == version.base_version()
+    assert re.fullmatch(r"\d+\.\d+\.\d+", version.version_string())
+
+
+def test_build_script_has_no_commit_stamp():
+    text = (ROOT / "build.py").read_text(encoding="utf-8")
+    assert "git_commit" not in text and "+dirty" not in text
+    assert not (ROOT / "checkrepair" / "_version.py").exists()
 
 
 def test_defaults_cover_schema_and_settings_roundtrip(tmp_path):

@@ -26,3 +26,14 @@ def fmt_bytes(n: float, signed: bool = False) -> str:
 def fmt_pct(ratio: float) -> str:
     """نسبة مئوية من كسر: `0.253` ← `25%`."""
     return f"{ratio * 100:.0f}%"
+
+
+_LRI, _PDI = "\u2066", "\u2069"
+
+
+def ltr(text: str) -> str:
+    """يعزل مقطعًا لاتينيًّا/رقميًّا (مثل `27.91 GB`) داخل نص عربي فلا يُعاد ترتيبه بصريًّا.
+
+    يستعمل LRI/PDI (عزل اتجاه من اليسار إلى اليمين)، فيظهر الرقم قبل وحدته كما كُتب.
+    """
+    return f"{_LRI}{text}{_PDI}"

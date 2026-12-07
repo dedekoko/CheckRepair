@@ -83,4 +83,5 @@ def test_ui_builds_and_shows_snapshot():
     for acc in win.snapshot_page.findChildren(Accordion):
         assert not acc.is_open(), "الأكورديون مغلق افتراضيًّا"
     win.pool_page.show_snapshot(win.snapshot_page.snap)
-    assert "1.0.0" in win.windowTitle()
+    from checkrepair import version
+    assert version.base_version() in win.windowTitle()

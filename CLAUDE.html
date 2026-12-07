@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- md2html:v1.3 src=CLAUDE.md sha=6a3f426f7abd9615 — مولَّد آلِيًّا من CLAUDE.md، لا تعدّله بيدك -->
+<!-- md2html:v1.3 src=CLAUDE.md sha=80f29a43521fba59 — مولَّد آلِيًّا من CLAUDE.md، لا تعدّله بيدك -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -68,7 +68,7 @@ footer.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--border);
 <body>
 <header class="bar"><span class="path" title="CLAUDE.md">CLAUDE.md</span><button id="foldall" type="button">افتح الكل / اطوِ الكل</button><button id="theme" type="button">فاتح / داكن</button></header>
 <div class="layout">
-<nav class="toc" aria-label="الفهرس"><b>في هذه الصفحة</b><a class="l2" href="#البنية">البنية</a><a class="l2" href="#الأوامر">الأوامر</a><a class="l2" href="#الإصدار">الإصدار</a><a class="l2" href="#قواعد-خاصة">قواعد خاصة</a></nav>
+<nav class="toc" aria-label="الفهرس"><b>في هذه الصفحة</b><a class="l2" href="#البنية">البنية</a><a class="l2" href="#الأوامر">الأوامر</a><a class="l2" href="#الإصدار-قرار-المستخدم-2026-12-07">الإصدار (قرار المستخدم 2026-12-07)</a><a class="l2" href="#قواعد-خاصة">قواعد خاصة</a></nav>
 <main>
 <h1 dir="auto" id="checkrepair-تعليمات-المشروع">CheckRepair — تعليمات المشروع<a class="anchor" href="#checkrepair-تعليمات-المشروع" aria-label="رابط القسم">#</a></h1>
 <p dir="auto"><strong>الغرض:</strong> تشخيص الذاكرة على ويندوز (Standby، تجمّعات النواة، العمليات) وحكم بدليله بعد إغلاق برنامج. لا «مفرّغ رام».
@@ -124,11 +124,12 @@ footer.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--border);
 <ul>
 <li dir="auto">التشغيل: <code>py -3 -m checkrepair</code></li>
 <li dir="auto">الاختبار: <code>py -3 -m pytest -n auto</code> (عملية لكل نواة)</li>
-<li dir="auto">البناء: <code>py -3 build.py</code> يختم بصمة الـ commit ويبني <code>dist\CheckRepair.exe</code>.</li>
+<li dir="auto">البناء: <code>py -3 build.py</code> يرفع PATCH ويبني <code>dist\CheckRepair-X.Y.Z.exe</code> (و<code>dist\CheckRepair.exe</code>).</li>
 </ul>
-<h2 dir="auto" id="الإصدار">الإصدار<a class="anchor" href="#الإصدار" aria-label="رابط القسم">#</a></h2>
-<p dir="auto">ثلاثة مقاطع MAJOR.MINOR.PATCH في <code>version.json</code>، يُرفع عند الإصدار فقط بـ <code>py -3 build.py --bump patch|minor|major</code>.
-كل بناء يحمل بصمة الـ commit (تظهر في الواجهة مثل <code>1.0.0 · ba9f018</code>)، ومثبّت الاختبار يحملها في اسمه.</p>
+<h2 dir="auto" id="الإصدار-قرار-المستخدم-2026-12-07">الإصدار (قرار المستخدم 2026-12-07)<a class="anchor" href="#الإصدار-قرار-المستخدم-2026-12-07" aria-label="رابط القسم">#</a></h2>
+<p dir="auto">ثلاثة مقاطع MAJOR.MINOR.PATCH فقط في <code>version.json</code>، <strong>بلا حروف ولا بصمة commit ولا dirty</strong> في أي مكان
+(الواجهة، اسم الملف، موارد الملف التنفيذي). <strong>أي تعديل يُحسب في المقطع الثالث:</strong> كل بناء يرفع PATCH تلقائيًّا؛
+<code>--keep-version</code> يعيد البناء بالرقم نفسه، و<code>--bump minor|major</code> للمقطعين الأعلى.</p>
 <h2 dir="auto" id="قواعد-خاصة">قواعد خاصة<a class="anchor" href="#قواعد-خاصة" aria-label="رابط القسم">#</a></h2>
 <ul>
 <li dir="auto"><strong>لا ادّعاء بتحرير الذاكرة:</strong> تفريغ Standby اختياري ومطفأ ومحذَّر منه؛ التشخيص هو الأساس.</li>

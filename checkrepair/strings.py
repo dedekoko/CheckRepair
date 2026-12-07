@@ -5,8 +5,10 @@
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 
+from .fmt import ltr
 from .resources import resource_path
 
 
@@ -22,8 +24,11 @@ def t(key: str, **params: object) -> str:
     text = _table().get(key)
     if text is None:
         return key
+    # القيم اللاتينية/الرقمية تُعزل اتجاهيًّا كي لا يضطرب ترتيب «27.91 GB» داخل جملة عربية
+    safe = {k: (ltr(v) if isinstance(v, str) and re.search(r"[A-Za-z0-9]", v) else v)
+            for k, v in params.items()}
     try:
-        return text.format(**params) if params else text
+        return text.format(**safe) if safe else text
     except (KeyError, IndexError):
         return text
 

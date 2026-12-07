@@ -6,6 +6,7 @@ import time
 from ..fmt import fmt_bytes
 from ..strings import t
 from .diagnose import CloseResult, Finding
+from .recover import Recoverable
 from .snapshot import Snapshot
 
 
@@ -50,11 +51,28 @@ def summary_lines(snap: Snapshot) -> list[str]:
     ]
 
 
-def snapshot_report(snap: Snapshot, findings: list[Finding], top_n: int) -> str:
-    """تقرير نصّي كامل للقطة: ملخّص، احتمالات بأدلتها، أكبر العمليات."""
+def recover_lines(rec: Recoverable) -> list[str]:
+    """أسطر قسم «ما الذي يمكن استرجاعه؟»: الجواب (نعم/لا) ثم التفصيل بأرقامه."""
+    lines = [t("recover.yes", extra=fmt_bytes(rec.extra)) if rec.has_extra else t("recover.no")]
+    lines.append(t("recover.now", available=fmt_bytes(rec.available)))
+    if rec.free is not None and rec.standby is not None:
+        lines.append(t("recover.now_detail", free=fmt_bytes(rec.free), standby=fmt_bytes(rec.standby)))
+    if rec.modified:
+        lines.append(t("recover.modified", modified=fmt_bytes(rec.modified)))
+    for c in rec.candidates:
+        lines.append(t(f"recover.item.{c.kind}", name=c.name, size=fmt_bytes(c.private), count=str(c.count)))
+    lines.append(t("recover.locked", kernel=fmt_bytes(rec.kernel), system=fmt_bytes(rec.system)))
+    return lines
+
+
+def snapshot_report(snap: Snapshot, findings: list[Finding], top_n: int,
+                    rec: Recoverable | None = None) -> str:
+    """تقرير نصّي كامل للقطة: ملخّص، ما يمكن استرجاعه، احتمالات بأدلتها، أكبر العمليات."""
     when = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(snap.taken or time.time()))
     lines = [t("report.snapshot_title", when=when), ""]
     lines += summary_lines(snap)
+    if rec is not None:
+        lines += ["", t("report.recover")] + ["  " + ln for ln in recover_lines(rec)]
     lines += ["", t("report.findings")]
     if not findings:
         lines.append("  " + t("report.no_findings"))
