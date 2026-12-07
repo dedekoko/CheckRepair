@@ -2,8 +2,8 @@
 import re
 import subprocess
 
-from pcheck import fixes, registry
-from pcheck.models import Finding
+from checkrepair.tools.syscheck import fixes, registry
+from checkrepair.tools.syscheck.models import Finding
 
 
 def make(key, **fix_data):

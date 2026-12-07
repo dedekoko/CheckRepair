@@ -23,7 +23,9 @@ def test_every_literal_t_key_exists():
     keys = strings.all_keys()
     used = set()
     for path in PY_FILES:
-        used |= set(re.findall(r'\bt\(\s*"([a-z_.]+)"', path.read_text(encoding="utf-8")))
+        found = re.findall(r'\bt\(\s*"([a-z_.]+)"', path.read_text(encoding="utf-8"))
+        prefix = "sc." if "syscheck" in path.parts else ""  # حزمة فحص النظام تُقرأ بمقدّمة sc.
+        used |= {prefix + k for k in found}
     prefixes = {k for k in used if k.endswith(".")}  # مفاتيح تُركَّب بصفة: t("kind." + x)
     missing = sorted(k for k in used - prefixes if k not in keys)
     assert not missing, missing

@@ -1,9 +1,9 @@
 """اختبارات التحليل النقي لفحوص السجلّ وسلامة الملفات والذاكرة والتقرير."""
 import os
 
-from pcheck import integrity, memory, registry
-from pcheck.models import Finding
-from pcheck.report import render_html, render_text, sort_findings
+from checkrepair.tools.syscheck import integrity, memory, registry
+from checkrepair.tools.syscheck.models import Finding
+from checkrepair.tools.syscheck.report import render_html, render_text, sort_findings
 
 ROOT = r"C:\Windows"
 

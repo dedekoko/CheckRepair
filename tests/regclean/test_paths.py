@@ -3,9 +3,9 @@
 import os
 import unittest
 
-from regcleaner.core import registry as reg
-from regcleaner.core.protection import is_protected
-from regcleaner.core.registry import KeyRef
+from checkrepair.tools.regclean.core import registry as reg
+from checkrepair.tools.regclean.core.protection import is_protected
+from checkrepair.tools.regclean.core.registry import KeyRef
 
 
 class ExtractPath(unittest.TestCase):

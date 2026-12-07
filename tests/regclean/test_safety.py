@@ -8,10 +8,10 @@ import tempfile
 import unittest
 import winreg
 
-from regcleaner.core import fixer
-from regcleaner.core import scanners
-from regcleaner.core.protection import is_protected
-from regcleaner.core.registry import KeyRef
+from checkrepair.tools.regclean.core import fixer
+from checkrepair.tools.regclean.core import scanners
+from checkrepair.tools.regclean.core.protection import is_protected
+from checkrepair.tools.regclean.core.registry import KeyRef
 
 
 class ProtectedRoots(unittest.TestCase):

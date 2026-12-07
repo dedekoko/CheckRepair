@@ -4,9 +4,9 @@ import subprocess
 
 import pytest
 
-from pcheck import events
-from pcheck.rules import EVENT_RULES
-from pcheck.runner import event_confidence, findings_from_events
+from checkrepair.tools.syscheck import events
+from checkrepair.tools.syscheck.rules import EVENT_RULES
+from checkrepair.tools.syscheck.runner import event_confidence, findings_from_events
 
 
 def _event(provider, event_id, message="", time="2026-11-20T10:00:00"):

@@ -1,4 +1,4 @@
-"""نقطة الدخول: python -m pcheck. يشغّل الفحص، ويكتب تقرير TXT وHTML، ويطبع الملخّص العربي.
+"""نقطة الدخول: python -m checkrepair.tools.syscheck. يشغّل الفحص، ويكتب تقرير TXT وHTML، ويطبع الملخّص العربي.
 
 الفحص للقراءة فقط: لا يصلح ولا يحذف ولا يعدّل شيئًا. وبـ --fix فقط يعرض بعد التقرير
 إجراءات الإصلاح (fixes.py) ويسأل عن كل إجراء وحده قبل تنفيذه.
@@ -23,7 +23,7 @@ def main(argv: list[str] | None = None) -> int:
 
     المدخلات: وسائط سطر الأوامر (اختياري للاختبار). المخرجات: رمز خروج صحيح دائمًا.
     """
-    parser = argparse.ArgumentParser(prog="pcheck", description=t("cli.description"))
+    parser = argparse.ArgumentParser(prog="checkrepair-syscheck", description=t("cli.description"))
     parser.add_argument("--days", type=int, default=DEFAULT_DAYS, help=t("cli.help_days"))
     parser.add_argument("--max-events", type=int, default=MAX_EVENTS, help=t("cli.help_max_events"))
     parser.add_argument("--out", default=REPORT_DIR_NAME, help=t("cli.help_out"))
