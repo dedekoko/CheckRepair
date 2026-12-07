@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QFrame, QLabel, QSizePolicy, QToolButton, QVBoxLayout,
+from PySide6.QtWidgets import (QFrame, QLabel, QPushButton, QSizePolicy, QVBoxLayout,
                                QWidget)
 
 from . import theme
@@ -42,13 +42,12 @@ class Accordion(QFrame):
         super().__init__(parent)
         self.setObjectName("Card")
         theme.apply_tint(self, tint)
-        self._header = QToolButton()
+        self._header = QPushButton()
         self._header.setObjectName("AccordionHeader")
-        self._header.setText(title)
+        self._title = title
+        self._header.setText(self._label(False))
         self._header.setCheckable(True)
         self._header.setChecked(False)
-        self._header.setArrowType(Qt.ArrowType.LeftArrow)
-        self._header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self._header.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._header.toggled.connect(self._toggle)
         self._body = body
@@ -58,6 +57,10 @@ class Accordion(QFrame):
         lay.addWidget(self._header)
         lay.addWidget(self._body)
 
+    def _label(self, opened: bool) -> str:
+        """عنوان الرأس بسهم في بدايته (يمين الصفحة العربية): ◂ مغلق، ▾ مفتوح."""
+        return f"{'▾' if opened else '◂'}  {self._title}"
+
     def is_open(self) -> bool:
         """هل الأكورديون مفتوح."""
         return self._header.isChecked()
@@ -65,7 +68,7 @@ class Accordion(QFrame):
     def _toggle(self, opened: bool) -> None:
         """يفتح/يغلق ويدوّر السهم."""
         self._body.setVisible(opened)
-        self._header.setArrowType(Qt.ArrowType.DownArrow if opened else Qt.ArrowType.LeftArrow)
+        self._header.setText(self._label(opened))
 
 
 def page_title(text: str, subtitle: str = "") -> QWidget:

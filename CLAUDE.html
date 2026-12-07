@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- md2html:v1.3 src=CLAUDE.md sha=80f29a43521fba59 — مولَّد آلِيًّا من CLAUDE.md، لا تعدّله بيدك -->
+<!-- md2html:v1.3 src=CLAUDE.md sha=d1b96ff0b1f4b7fb — مولَّد آلِيًّا من CLAUDE.md، لا تعدّله بيدك -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -104,7 +104,15 @@ footer.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--border);
 </tr>
 <tr>
 <td dir="auto"><code>checkrepair/ui/</code></td>
-<td dir="auto">واجهة PySide6 بمعيار Windows 11</td>
+<td dir="auto">واجهة PySide6 بمعيار Windows 11: <code>home.py</code> الرئيسية، <code>tool_page.py</code> حاوية أداة بتبويبات، <code>syscheck_page.py</code> و<code>regclean_page.py</code>، <code>worker.py</code> خيط خلفي</td>
+</tr>
+<tr>
+<td dir="auto"><code>checkrepair/tools/syscheck/</code></td>
+<td dir="auto">أداة فحص أخطاء النظام (كانت pcheck)؛ نصوصها في <code>ar.json</code> بمقدّمة <code>sc.</code></td>
+</tr>
+<tr>
+<td dir="auto"><code>checkrepair/tools/regclean/</code></td>
+<td dir="auto">أداة منظّف الريجستري (كانت RegCleaner)؛ إعداداتها في <code>%LocalAppData%\RegCleaner\settings.json</code></td>
 </tr>
 <tr>
 <td dir="auto"><code>locales/ar.json</code></td>
@@ -132,6 +140,9 @@ footer.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--border);
 <code>--keep-version</code> يعيد البناء بالرقم نفسه، و<code>--bump minor|major</code> للمقطعين الأعلى.</p>
 <h2 dir="auto" id="قواعد-خاصة">قواعد خاصة<a class="anchor" href="#قواعد-خاصة" aria-label="رابط القسم">#</a></h2>
 <ul>
+<li dir="auto"><strong>منظّف الريجستري يكتب في السجلّ الحقيقي:</strong> لا تشغّل فحصه ولا إصلاحه ولا استعادته من جلسة Claude (الكتابة تذهب إلى حاوية
+معزولة لا يراها ويندوز)؛ الاختبارات ببيانات مزيّفة، والتجربة الحيّة يجريها المستخدم بيده.</li>
+<li dir="auto"><strong>فحص النظام:</strong> الإجراءات التفاعلية (<code>sfc</code> و<code>DISM</code> و<code>chkdsk</code>) تُنسخ أوامرها ولا تُنفَّذ من الواجهة.</li>
 <li dir="auto"><strong>لا ادّعاء بتحرير الذاكرة:</strong> تفريغ Standby اختياري ومطفأ ومحذَّر منه؛ التشخيص هو الأساس.</li>
 <li dir="auto"><strong>الأرقام 0–9 دائمًا</strong> في الواجهة والتقارير (يحرسها اختبار).</li>
 <li dir="auto">القراءة التي تحتاج مدير تفشل بهدوء وتُبلغ الواجهة بأنها غير متاحة، لا استثناء.</li>

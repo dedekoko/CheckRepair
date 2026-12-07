@@ -18,6 +18,9 @@
     "top_processes": 15,
     "top_pool_tags": 20
   },
+  "syscheck": {
+    "days": 7
+  },
   "ui": {
     "theme": "system",
     "allow_standby_purge": false

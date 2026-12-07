@@ -1,2 +1,4 @@
 {"agent":"fluent-ui","mode":"changed","date":"2026-12-07T00:00:00Z","commit":"b58971b","result":"ok","note":"theme/widgets/pages: tint via stylesheet property, Segoe UI and Fluent type scale, 32px buttons, pressed/focus states; 43 tests pass"}
 {"agent":"ui-strings","mode":"changed","date":"2026-12-07T00:00:00Z","commit":"b58971b","result":"ok","note":"report.py: list separators moved to report.list_sep/report.list_empty; logbook/pooltags/theme/build left (not user-facing UI text)"}
+{"agent":"fluent-ui","mode":"changed","date":"2026-12-07T12:00:00Z","commit":"b7181e2","result":"ok","note":"syscheck_page/regclean_page: buttons content-width in rows, unframed sections wrapped in Card; QMessageBox left (project-wide); 136 tests pass"}
+{"agent":"ui-strings","mode":"changed","date":"2026-12-07T15:51:10Z","commit":"b7181e2","result":"ok","note":"regclean_page.py: فاصلة join العربية صارت report.list_sep، وسطر فشل الإصلاح صار reg.fix.failed_line؛ 136 اختبارًا نجحت"}

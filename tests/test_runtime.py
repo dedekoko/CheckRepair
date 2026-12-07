@@ -77,7 +77,7 @@ def test_ui_builds_and_shows_snapshot():
     app = QApplication.instance() or QApplication([])
     theme.apply(app, "light")
     win = MainWindow(Settings())
-    assert win.nav.count() == 5 and win.stack.count() == 5
+    assert win.nav.count() == 6 and win.stack.count() == 6
     win.snapshot_page.capture()
     assert win.snapshot_page.table.rowCount() > 0
     for acc in win.snapshot_page.findChildren(Accordion):

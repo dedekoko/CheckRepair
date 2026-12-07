@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- md2html:v1.3 src=README.md sha=247f878992236db5 — مولَّد آلِيًّا من README.md، لا تعدّله بيدك -->
+<!-- md2html:v1.3 src=README.md sha=2958f6f490f27a0f — مولَّد آلِيًّا من README.md، لا تعدّله بيدك -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -68,10 +68,11 @@ footer.foot{margin-top:48px;padding-top:12px;border-top:1px solid var(--border);
 <body>
 <header class="bar"><span class="path" title="README.md">README.md</span><button id="theme" type="button">فاتح / داكن</button></header>
 <div class="layout">
-<nav class="toc" aria-label="الفهرس"><b>في هذه الصفحة</b><a class="l2" href="#التشغيل">التشغيل</a><a class="l2" href="#الخصوصية">الخصوصية</a></nav>
+<nav class="toc" aria-label="الفهرس"><b>في هذه الصفحة</b><a class="l2" href="#أداة-تشخيص-الذاكرة">أداة تشخيص الذاكرة</a><a class="l2" href="#التشغيل">التشغيل</a><a class="l2" href="#الخصوصية">الخصوصية</a><a class="l2" href="#التاريخ-والدمج">التاريخ والدمج</a><a class="l2" href="#أمان-الأدوات-الجديدة">أمان الأدوات الجديدة</a></nav>
 <main>
 <h1 dir="auto" id="checkrepair">CheckRepair<a class="anchor" href="#checkrepair" aria-label="رابط القسم">#</a></h1>
-<p dir="auto">أداة ويندوز <strong>تشخّص أين ذهبت الذاكرة</strong>، خصوصًا بعد إغلاق برنامج، دون أن تدّعي «تحرير الرام».</p>
+<p dir="auto">برنامج ويندوز بثلاث أدوات تبدأ من صفحة رئيسية: <strong>تشخيص الذاكرة</strong> (أين ذهبت الذاكرة بعد إغلاق برنامج دون ادّعاء «تحرير الرام»)، و<strong>فحص أخطاء النظام</strong> (لماذا يتعطّل الجهاز، احتمالات بأدلتها وإصلاح بموافقتك على كل إجراء)، و<strong>منظّف الريجستري</strong> (بقايا ومسارات ميتة بحذف محافظ بدليل ونسخة <code>.reg</code> قبل كل حذف واستعادة بضغطة).</p>
+<h2 dir="auto" id="أداة-تشخيص-الذاكرة">أداة تشخيص الذاكرة<a class="anchor" href="#أداة-تشخيص-الذاكرة" aria-label="رابط القسم">#</a></h2>
 <ul>
 <li dir="auto"><strong>القراءة فقط افتراضيًّا</strong>: لقطة للذاكرة (فعلية، كاش Standby، تجمّعات النواة، الالتزام) وأكبر العمليات.</li>
 <li dir="auto"><strong>بعد الإغلاق</strong>: لقطة قبل وبعد إغلاق برنامج، وحكم بدليله: رجعت الذاكرة، أم ذهبت إلى كاش الملفات (طبيعي)، أم بقيت في تجمّع النواة (احتمال تسرّب).</li>
@@ -90,6 +91,14 @@ py -3 build.py                  # يبني dist\CheckRepair.exe
 التفاصيل التقنية والإصدار وقواعد البناء في <code>CLAUDE.md</code>.</p>
 <h2 dir="auto" id="الخصوصية">الخصوصية<a class="anchor" href="#الخصوصية" aria-label="رابط القسم">#</a></h2>
 <p dir="auto">لا يُرسل شيء إلى الشبكة. التقرير يحوي أسماء عمليات من جهازك، وتُحذف منه مسارات المستخدم قبل نسخه.</p>
+<h2 dir="auto" id="التاريخ-والدمج">التاريخ والدمج<a class="anchor" href="#التاريخ-والدمج" aria-label="رابط القسم">#</a></h2>
+<p dir="auto">يجمع <a href="docs/history.html">docs/history.md</a> تاريخ بناء الأدوات الثلاث. استُوردت RegCleaner وchekmypc بتاريخهما الكامل ثم نُقلتا بالتاريخ إلى <code>checkrepair/tools/regclean</code> و<code>checkrepair/tools/syscheck</code>، وتشترك الأدوات الثلاث في النصوص والإعدادات والسجلّ والإصدار.</p>
+<h2 dir="auto" id="أمان-الأدوات-الجديدة">أمان الأدوات الجديدة<a class="anchor" href="#أمان-الأدوات-الجديدة" aria-label="رابط القسم">#</a></h2>
+<ul>
+<li dir="auto">الفحص في الأداتين الجديدتين <strong>قراءة فقط</strong>؛ لا يتغيّر شيء إلا بضغطك على إصلاح بعد نافذة تأكيد.</li>
+<li dir="auto">منظّف الريجستري يحذف ما له دليل فقط، ويحفظ نسخة قبل كل حذف، وتنشئ نقطة استعادة إن فعّلتَ ذلك في الإعدادات.</li>
+<li dir="auto">إصلاحات فحص النظام الطويلة (<code>sfc</code> و<code>DISM</code> و<code>chkdsk</code>) لا تُنفَّذ من الواجهة، بل تُنسخ أوامرها لتشغّلها من موجّه مدير.</li>
+</ul>
 
 <footer class="foot">مولَّد آلِيًّا من <code>README.md</code> — التعديل في ملف الـ MD ثم يُحدَّث هذا الملف تلقائيًّا.</footer>
 </main>
