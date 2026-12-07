@@ -27,6 +27,23 @@ class Candidate:
     private: int
     count: int
     kind: str
+    rss: int = 0
+    oldest: float = 0.0  # أقدم وقت بدء لعملية في المجموعة (0 = مجهول)
+    cpu_pct: float = -1.0  # مجموع نشاط المعالج؛ -1 = لم يُقَس
+    has_window: bool = False
+
+    @property
+    def cold(self) -> int:
+        """الجزء غير المقيم في الرام (منقول للقرص)، أي غير مستعمل حاليًّا."""
+        return max(self.private - self.rss, 0)
+
+    def level(self, active_cpu_pct: float) -> str:
+        """أهمية الاستعمال: active يعمل الآن، open نافذة بلا نشاط، background متروك، unknown لم يُقَس."""
+        if self.cpu_pct < 0:
+            return "unknown"
+        if self.cpu_pct >= active_cpu_pct:
+            return "active"
+        return "open" if self.has_window else "background"
 
 
 @dataclass
@@ -41,6 +58,7 @@ class Recoverable:
     extra: int = 0
     kernel: int = 0
     system: int = 0
+    active_cpu_pct: float = 1.0  # من الإعدادات؛ يحدّد متى يُعدّ البرنامج «يعمل الآن»
 
     @property
     def has_extra(self) -> bool:
@@ -57,6 +75,7 @@ def analyze(snap: Snapshot, cfg: dict) -> Recoverable:
         standby=None if lists is None else lists["standby"],
         modified=None if lists is None else lists["modified"],
         kernel=snap.kernel_paged + snap.kernel_nonpaged,
+        active_cpu_pct=float(cfg["active_cpu_pct"]),
     )
     groups: dict[str, Candidate] = {}
     for proc in snap.procs:
@@ -67,7 +86,13 @@ def analyze(snap: Snapshot, cfg: dict) -> Recoverable:
         kind = "vm" if key.startswith("vmmem") else "app"
         entry = groups.setdefault(key, Candidate(proc.name, 0, 0, kind))
         entry.private += proc.private
+        entry.rss += proc.rss
         entry.count += 1
+        entry.has_window = entry.has_window or proc.has_window
+        if proc.create_time and (not entry.oldest or proc.create_time < entry.oldest):
+            entry.oldest = proc.create_time
+        if proc.cpu_pct >= 0:
+            entry.cpu_pct = max(entry.cpu_pct, 0.0) + proc.cpu_pct
     floor = cfg["recover_min_mib"] * _MIB
     big = sorted((c for c in groups.values() if c.private >= floor), key=lambda c: c.private, reverse=True)
     result.candidates = big[:_TOP]

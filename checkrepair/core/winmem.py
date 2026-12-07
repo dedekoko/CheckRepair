@@ -181,3 +181,25 @@ def relaunch_as_admin(arguments: str = "") -> bool:
     params = arguments if frozen else f"-m checkrepair {arguments}".strip()
     result = _shell32.ShellExecuteW(None, "runas", sys.executable, params, None, 1)
     return (result or 0) > 32
+
+
+def visible_window_pids() -> set[int]:
+    """معرّفات العمليات التي لها نافذة علوية ظاهرة بعنوان (أي برنامج يراه المستخدم). فارغة إن تعذّر."""
+    if not IS_WINDOWS:
+        return set()
+    user32 = ctypes.WinDLL("user32")
+    pids: set[int] = set()
+    proc_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def _visit(hwnd, _lparam):  # noqa: ANN001 - توقيع ويندوز
+        if user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+            pid = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            pids.add(int(pid.value))
+        return True
+
+    try:
+        user32.EnumWindows(proc_type(_visit), 0)
+    except Exception:  # noqa: BLE001
+        return set()
+    return pids

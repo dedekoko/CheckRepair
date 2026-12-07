@@ -27,6 +27,10 @@ class ProcInfo:
     handles: int = 0
     paged_pool: int = 0
     nonpaged_pool: int = 0
+    create_time: float = 0.0
+    cpu_seconds: float = 0.0
+    cpu_pct: float = -1.0  # نسبة المعالج أثناء الالتقاط؛ -1 = لم تُقَس
+    has_window: bool = False
 
 
 @dataclass
@@ -93,15 +97,39 @@ def _read_processes() -> list[ProcInfo]:
             info.paged_pool = int(getattr(mem, "paged_pool", 0))
             info.nonpaged_pool = int(getattr(mem, "nonpaged_pool", 0))
             info.handles = int(proc.num_handles()) if hasattr(proc, "num_handles") else 0
+            info.create_time = float(proc.create_time())
+            times = proc.cpu_times()
+            info.cpu_seconds = float(times.user + times.system)
         except Exception:  # noqa: BLE001 - psutil يرمي AccessDenied وNoSuchProcess وغيرها
             pass
         found.append(info)
     return found
 
 
+def _sample_activity(procs: list[ProcInfo], started: float) -> None:
+    """يقيس نشاط المعالج لكل عملية بين قراءتها الأولى والآن، ويحدّد من لها نافذة ظاهرة.
+
+    `started` لحظة القراءة الأولى (`time.monotonic`). ما تعذّرت قراءته يبقى `cpu_pct = -1`.
+    """
+    if psutil is None:
+        return
+    elapsed = max(time.monotonic() - started, 0.05)
+    visible = winmem.visible_window_pids()
+    for info in procs:
+        info.has_window = info.pid in visible
+        if info.cpu_seconds <= 0:
+            continue
+        try:
+            times = psutil.Process(info.pid).cpu_times()
+        except Exception:  # noqa: BLE001
+            continue
+        info.cpu_pct = max((times.user + times.system - info.cpu_seconds) / elapsed * 100.0, 0.0)
+
+
 def capture() -> Snapshot:
     """يلتقط لقطة حيّة. ما يحتاج مدير يُترك `None` بهدوء."""
     perf = winmem.performance_info() or {}
+    first_read = time.monotonic()
     snap = Snapshot(
         taken=time.time(),
         is_admin=winmem.is_admin(),
@@ -119,6 +147,8 @@ def capture() -> Snapshot:
     snap.lists = winmem.memory_lists(perf.get("page_size", 4096))
     raw = winmem.pool_tag_bytes()
     snap.pool_tags = parse_pool_tags(raw) if raw else None
+    time.sleep(max(0.0, 0.6 - (time.monotonic() - first_read)))  # فسحة كافية لقياس نشاط المعالج
+    _sample_activity(snap.procs, first_read)
     return snap
 
 

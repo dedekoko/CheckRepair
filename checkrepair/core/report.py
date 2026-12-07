@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import time
 
-from ..fmt import fmt_bytes, rtl_line
+from ..fmt import fmt_age, fmt_bytes, ltr, rtl_line
 from ..strings import t
 from .diagnose import CloseResult, Finding
-from .recover import Recoverable
+from .recover import Candidate, Recoverable
 from .snapshot import Snapshot
 
 
@@ -51,16 +51,39 @@ def summary_lines(snap: Snapshot) -> list[str]:
     ]]
 
 
-def recover_lines(rec: Recoverable) -> list[str]:
-    """أسطر قسم «ما الذي يمكن استرجاعه؟»: الجواب (نعم/لا) ثم التفصيل بأرقامه."""
+def candidate_usage_lines(c: Candidate, active_cpu_pct: float, now: float | None = None) -> list[str]:
+    """أسطر أهمية استعمال مرشّح: مستوى الأهمية، ومدة التشغيل، والمقيم فعلًا مقابل المنقول للقرص."""
+    level = c.level(active_cpu_pct)
+    cpu = "" if c.cpu_pct < 0 else ltr(f"{c.cpu_pct:.1f}%")
+    lines = [t(f"recover.level.{level}", cpu=cpu)]
+    parts = dict(resident=fmt_bytes(c.rss), size=fmt_bytes(c.private), cold=fmt_bytes(c.cold))
+    if c.oldest:
+        age = fmt_age((now or time.time()) - c.oldest)
+        lines.append(t("recover.usage", age=age, **parts))
+    else:
+        lines.append(t("recover.usage_no_age", **parts))
+    return lines
+
+
+def candidate_detail(c: Candidate) -> str:
+    """نص شرح مرشّح واحد (ما يعنيه إغلاقه) من مفتاح نوعه."""
+    return rtl_line(t(f"recover.item.{c.kind}", name=c.name, size=fmt_bytes(c.private), count=str(c.count)))
+
+
+def recover_lines(rec: Recoverable, items: bool = True) -> list[str]:
+    """أسطر قسم «ما الذي يمكن استرجاعه؟»: الجواب (نعم/لا) ثم التفصيل بأرقامه.
+
+    `items=False` يحذف أسطر المرشّحين (تعرضها الواجهة كمربعات اختيار بأهميتها).
+    """
     lines = [t("recover.yes", extra=fmt_bytes(rec.extra)) if rec.has_extra else t("recover.no")]
     lines.append(t("recover.now", available=fmt_bytes(rec.available)))
     if rec.free is not None and rec.standby is not None:
         lines.append(t("recover.now_detail", free=fmt_bytes(rec.free), standby=fmt_bytes(rec.standby)))
     if rec.modified:
         lines.append(t("recover.modified", modified=fmt_bytes(rec.modified)))
-    for c in rec.candidates:
-        lines.append(t(f"recover.item.{c.kind}", name=c.name, size=fmt_bytes(c.private), count=str(c.count)))
+    for c in rec.candidates if items else []:
+        lines.append(candidate_detail(c))
+        lines += ["   " + ln for ln in candidate_usage_lines(c, rec.active_cpu_pct)]
     lines.append(t("recover.locked", kernel=fmt_bytes(rec.kernel), system=fmt_bytes(rec.system)))
     return [rtl_line(ln) for ln in lines]
 
