@@ -14,7 +14,10 @@ from .core.scanners import CATEGORIES, run_scan
 
 def main(argv: list[str]) -> int:
     """Scan every category and print the issues; never modifies anything."""
-    issues = run_scan([c.id for c in CATEGORIES])
+    errors: list[tuple[str, str]] = []
+    issues = run_scan([c.id for c in CATEGORIES], errors=errors)
+    for cid, msg in errors:
+        print(f"warning: category '{cid}' was not scanned: {msg}", file=sys.stderr)
     if "--json" in argv:
         print(json.dumps([{"category": i.category, "location": i.location,
                            "title": i.title, "evidence": i.evidence, "risk": i.risk}

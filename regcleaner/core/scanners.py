@@ -255,11 +255,15 @@ CATEGORY_BY_ID = {c.id: c for c in CATEGORIES}
 
 
 def run_scan(category_ids: Iterable[str],
-             progress: Callable[[str, int], None] | None = None) -> list[Issue]:
+             progress: Callable[[str, int], None] | None = None,
+             errors: list[tuple[str, str]] | None = None) -> list[Issue]:
     """Run the selected scanners and return de-duplicated issues.
 
     ``progress(category_id, found_so_far)`` is called as each category starts.
-    A failing scanner is skipped so one broken area never aborts the scan.
+    A failing scanner is skipped so one broken area never aborts the scan, but
+    the failure is not hidden: ``(category_id, message)`` is appended to
+    ``errors`` when given — otherwise "no issues" would look like a clean result
+    for a category that was never actually checked.
     """
     found: dict[str, Issue] = {}
     for cid in category_ids:
@@ -269,6 +273,8 @@ def run_scan(category_ids: Iterable[str],
         try:
             for issue in cat.scan():
                 found.setdefault(issue.uid, issue)
-        except Exception:  # noqa: BLE001 — isolate scanner failures
+        except Exception as e:  # noqa: BLE001 — isolate scanner failures
+            if errors is not None:
+                errors.append((cid, f"{type(e).__name__}: {e}"))
             continue
     return list(found.values())
