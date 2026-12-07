@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QCheckBox, QGridLayout, QLabel, QListWidget, QListWidgetItem,
+from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
                                QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from ..strings import t
@@ -70,7 +70,7 @@ class RegcleanPage(ToolPage):
         self.table.setMinimumHeight(260)
         self.table.itemChanged.connect(self._update_summary)
         lay.addWidget(self.table)
-        row_btns = QVBoxLayout()
+        row_btns = QHBoxLayout()  # أزرار Fluent بعرض محتواها لا ممتدة بعرض الصفحة
         all_btn = _button(t("reg.check_all"), "refresh")
         all_btn.clicked.connect(lambda: self.set_all_checked(True))
         none_btn = _button(t("reg.check_none"), "refresh")
@@ -80,6 +80,7 @@ class RegcleanPage(ToolPage):
         self.fix_btn.setEnabled(False)
         for b in (all_btn, none_btn, self.fix_btn):
             row_btns.addWidget(b)
+        row_btns.addStretch(1)
         lay.addLayout(row_btns)
         self.add_tab(_scrollable(inner), t("reg.tab.scan"), "regclean")
 
@@ -139,7 +140,7 @@ class RegcleanPage(ToolPage):
         self.table.blockSignals(False)
         self._update_summary()
         if self.failed_categories:
-            self.status.setText(t("reg.done_failed", failed="، ".join(self.failed_categories)))
+            self.status.setText(t("reg.done_failed", failed=t("report.list_sep").join(self.failed_categories)))
         elif not self.issues:
             self.status.setText(t("reg.clean"))
 
@@ -201,7 +202,7 @@ class RegcleanPage(ToolPage):
         text = note + t("reg.fix.result_ok", count=len(ok), session=session)
         if bad:
             text += "\n\n" + t("reg.fix.some_failed", count=len(bad)) + "\n" + "\n".join(
-                f"{r.issue.title}: {r.message}" for r in bad)
+                t("reg.fix.failed_line", title=r.issue.title, message=r.message) for r in bad)
         QMessageBox.information(self, t("reg.fix.result_title"), text)
         done = {r.issue.uid for r in ok}
         self.show_result([i for i in self.issues if i.uid not in done], [])
@@ -221,9 +222,14 @@ class RegcleanPage(ToolPage):
         opener.clicked.connect(self.open_backup_folder)
         refresh = _button(t("reg.refresh"), "refresh")
         refresh.clicked.connect(self.refresh_backups)
+        btn_row = QHBoxLayout()
         for b in (restore, opener, refresh):
-            lay.addWidget(b)
-        lay.addWidget(wrapped_label(t("reg.about")))
+            btn_row.addWidget(b)
+        btn_row.addStretch(1)
+        lay.addLayout(btn_row)
+        about = Card(theme.TINT_INFO)  # القسم بإطار وتمايز لوني لا نصًّا سائبًا
+        about.lay.addWidget(wrapped_label(t("reg.about")))
+        lay.addWidget(about)
         lay.addStretch(1)
         self.add_tab(_scrollable(inner), t("reg.tab.backups"), "after_close")
         self.refresh_backups()

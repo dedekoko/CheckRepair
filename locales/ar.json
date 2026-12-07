@@ -397,6 +397,7 @@
   "reg.fix.result_ok": "أُصلح {count} عنصرًا.\nالنسخة الاحتياطية في:\n{session}",
   "reg.fix.rp_failed": "تعذّر إنشاء نقطة الاستعادة: {error}",
   "reg.fix.some_failed": "لم يُصلح {count}:",
+  "reg.fix.failed_line": "{title}: {message}",
   "reg.error_title": "خطأ",
   "reg.backups.title": "عمليات الإصلاح السابقة",
   "reg.backups.sub": "كل عملية إصلاح تُحفظ هنا. الاستعادة تعيد المفاتيح والقيم كما كانت.",

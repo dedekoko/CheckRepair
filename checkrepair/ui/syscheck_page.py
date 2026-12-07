@@ -130,6 +130,7 @@ class SyscheckPage(ToolPage):
         self.fix_items = QVBoxLayout()
         self.fix_lay.addLayout(self.fix_items)
         self.fix_log = QLabel("")
+        self.fix_log.setObjectName("Subtle")
         self.fix_log.setWordWrap(True)
         self.fix_lay.addWidget(self.fix_log)
         self.fix_lay.addStretch(1)
@@ -158,7 +159,10 @@ class SyscheckPage(ToolPage):
             btn = _button(t("btn.copy_cmd") if interactive else t("sys.fix.run"),
                           "copy" if interactive else "shield", "" if interactive else "Danger")
             btn.clicked.connect(lambda _=False, a=action: self.run_action(a))
-            card.lay.addWidget(btn)
+            btn_row = QHBoxLayout()
+            btn_row.addWidget(btn)
+            btn_row.addStretch(1)
+            card.lay.addLayout(btn_row)
             self.fix_items.addWidget(card)
         if self.manual:
             body = wrapped_label("\n".join(f"- {f.title}: {f.suggestion}" for f in self.manual))
@@ -189,10 +193,15 @@ class SyscheckPage(ToolPage):
         lay = QVBoxLayout(inner)
         lay.addWidget(page_title(t("sys.tab.reports")))
         self.report_label = wrapped_label(t("sys.reports.none"))
-        lay.addWidget(self.report_label)
+        box = Card(theme.TINT_INFO)  # القسم بإطار وتمايز لوني
+        box.lay.addWidget(self.report_label)
+        lay.addWidget(box)
         btn = _button(t("sys.reports.open"), "folder")
         btn.clicked.connect(self.open_reports)
-        lay.addWidget(btn)
+        btn_row = QHBoxLayout()
+        btn_row.addWidget(btn)
+        btn_row.addStretch(1)
+        lay.addLayout(btn_row)
         lay.addStretch(1)
         self.add_tab(_scrollable(inner), t("sys.tab.reports"), "folder")
 
