@@ -25,7 +25,7 @@ def test_no_candidates_below_threshold_says_no():
     s = snap(lists=lists(), procs=[proc(1, "a.exe", 100), proc(2, "b.exe", 200)])
     r = recover.analyze(s, cfg())
     assert not r.has_extra
-    assert report.recover_lines(r)[0] == t("recover.no")
+    assert report.recover_lines(r)[0].lstrip("‏") == t("recover.no")
 
 
 def test_lines_without_lists_skip_standby_detail():

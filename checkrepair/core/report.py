@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import time
 
-from ..fmt import fmt_bytes
+from ..fmt import fmt_bytes, rtl_line
 from ..strings import t
 from .diagnose import CloseResult, Finding
 from .recover import Recoverable
@@ -41,14 +41,14 @@ def verdict_body(r: CloseResult) -> str:
 def summary_lines(snap: Snapshot) -> list[str]:
     """أسطر ملخّص الأرقام الأساسية للقطة."""
     standby = fmt_bytes(snap.standby) if snap.standby is not None else t("na")
-    return [
+    return [rtl_line(ln) for ln in [
         t("sum.physical", used=fmt_bytes(snap.used_phys), total=fmt_bytes(snap.total_phys)),
         t("sum.available", value=fmt_bytes(snap.avail_phys)),
         t("sum.standby", value=standby),
         t("sum.kernel", paged=fmt_bytes(snap.kernel_paged), nonpaged=fmt_bytes(snap.kernel_nonpaged)),
         t("sum.commit", used=fmt_bytes(snap.commit_total), limit=fmt_bytes(snap.commit_limit)),
         t("sum.counts", processes=str(snap.process_count), handles=str(snap.handle_count)),
-    ]
+    ]]
 
 
 def recover_lines(rec: Recoverable) -> list[str]:
@@ -62,7 +62,7 @@ def recover_lines(rec: Recoverable) -> list[str]:
     for c in rec.candidates:
         lines.append(t(f"recover.item.{c.kind}", name=c.name, size=fmt_bytes(c.private), count=str(c.count)))
     lines.append(t("recover.locked", kernel=fmt_bytes(rec.kernel), system=fmt_bytes(rec.system)))
-    return lines
+    return [rtl_line(ln) for ln in lines]
 
 
 def snapshot_report(snap: Snapshot, findings: list[Finding], top_n: int,
