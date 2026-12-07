@@ -19,6 +19,7 @@ SCHEMA: list[tuple[str, str, float, float, float]] = [
     ("diagnose.low_available_ratio", "float", 0.01, 0.9, 0.01),
     ("diagnose.standby_info_ratio", "float", 0.05, 0.9, 0.05),
     ("diagnose.close_min_mib", "int", 1, 65536, 50),
+    ("diagnose.recover_min_mib", "int", 50, 65536, 50),
     ("diagnose.close_settle_seconds", "int", 0, 60, 1),
     ("snapshot.top_processes", "int", 5, 100, 5),
     ("ui.theme", "choice", 0, 0, 0),

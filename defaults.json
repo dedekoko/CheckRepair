@@ -9,7 +9,8 @@
     "close_recovered_ratio": 0.70,
     "close_pool_growth_mib": 50,
     "close_min_mib": 100,
-    "close_settle_seconds": 3
+    "close_settle_seconds": 3,
+    "recover_min_mib": 500
   },
   "snapshot": {
     "top_processes": 15,

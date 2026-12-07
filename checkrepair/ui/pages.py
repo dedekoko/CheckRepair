@@ -11,9 +11,9 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleS
                                QWidget)
 
 from .. import version
-from ..core import diagnose, logbook, pooltags, report, snapshot, winmem
+from ..core import diagnose, logbook, pooltags, recover, report, snapshot, winmem
 from ..core.settings import SCHEMA, THEMES, Settings
-from ..fmt import fmt_bytes
+from ..fmt import fmt_bytes, ltr
 from ..strings import t
 from . import theme
 from .icons import icon
@@ -87,6 +87,14 @@ class SnapshotPage(QWidget):
         self.summary = wrapped_label("")
         self.summary_card.lay.addWidget(self.summary)
         self.body.addWidget(self.summary_card)
+        self.recover_card = Card(theme.TINT_OK)
+        title = QLabel(t("recover.title"))
+        title.setObjectName("CardTitle")
+        self.recover_card.lay.addWidget(title)
+        self.recover_text = wrapped_label("")
+        self.recover_card.lay.addWidget(self.recover_text)
+        self.recover_card.setVisible(False)
+        self.body.addWidget(self.recover_card)
 
         self.findings_box = QVBoxLayout()
         self.body.addLayout(self.findings_box)
@@ -125,7 +133,7 @@ class SnapshotPage(QWidget):
         rows = snap.top_processes(top_n)
         self.table.setRowCount(len(rows))
         for r, p in enumerate(rows):
-            for c, text in enumerate((p.name, str(p.pid), fmt_bytes(p.private))):
+            for c, text in enumerate((p.name, str(p.pid), ltr(fmt_bytes(p.private)))):
                 self.table.setItem(r, c, QTableWidgetItem(text))
         self.refresh_visibility()
 
@@ -321,7 +329,7 @@ class PoolPage(QWidget):
         rows += [(tg, "paged") for tg in pooltags.top_by(tags, "paged", n)]
         self.table.setRowCount(len(rows))
         for r, (tg, kind) in enumerate(rows):
-            cells = (tg.tag, t("kind." + kind), fmt_bytes(tg.used(kind)),
+            cells = (tg.tag, t("kind." + kind), ltr(fmt_bytes(tg.used(kind))),
                      str(tg.outstanding(kind)), pooltags.describe(tg.tag))
             for c, text in enumerate(cells):
                 self.table.setItem(r, c, QTableWidgetItem(text))

@@ -47,6 +47,8 @@ def test_dynamic_keys_exist():
         assert f"theme.{name}" in keys
     for kind in ("paged", "nonpaged"):
         assert f"kind.{kind}" in keys
+    for kind in ("app", "vm"):
+        assert f"recover.item.{kind}" in keys
 
 
 def test_no_arabic_indic_digits_anywhere():

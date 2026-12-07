@@ -5,7 +5,7 @@ import argparse
 import sys
 import time
 
-from .core import diagnose, report, snapshot, winmem
+from .core import diagnose, recover, report, snapshot, winmem
 from .core.settings import Settings
 from .strings import t
 from .version import version_string
@@ -19,8 +19,10 @@ def _print_snapshot(args: argparse.Namespace, settings: Settings) -> int:
     if args.json:
         print(snap.to_json())
         return 0
-    findings = diagnose.diagnose(snap, settings.diagnose_cfg())
-    print(report.snapshot_report(snap, findings, settings.get("snapshot.top_processes")))
+    cfg = settings.diagnose_cfg()
+    findings = diagnose.diagnose(snap, cfg)
+    print(report.snapshot_report(snap, findings, settings.get("snapshot.top_processes"),
+                                 recover.analyze(snap, cfg)))
     return 0
 
 
