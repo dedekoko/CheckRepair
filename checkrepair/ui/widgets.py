@@ -14,15 +14,14 @@ class Card(QFrame):
     def __init__(self, tint: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("Card")
-        self._tint = tint
-        self.restyle()
+        self.set_tint(tint)
         self.lay = QVBoxLayout(self)
-        self.lay.setContentsMargins(14, 12, 14, 12)
-        self.lay.setSpacing(6)
+        self.lay.setContentsMargins(16, 12, 16, 12)
+        self.lay.setSpacing(8)
 
-    def restyle(self) -> None:
-        """يعيد تطبيق النمط (عند تغيّر وضع النظام)."""
-        self.setStyleSheet(theme.card_style(self._tint))
+    def set_tint(self, tint: str) -> None:
+        """يغيّر لون التمايز (النمط من ورقة النمط العامة، فيتبع الوضعين دون إعادة تطبيق)."""
+        theme.apply_tint(self, tint)
 
 
 class Accordion(QFrame):
@@ -31,7 +30,7 @@ class Accordion(QFrame):
     def __init__(self, title: str, body: QWidget, tint: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("Card")
-        self.setStyleSheet(theme.card_style(tint))
+        theme.apply_tint(self, tint)
         self._header = QToolButton()
         self._header.setObjectName("AccordionHeader")
         self._header.setText(title)
@@ -44,7 +43,7 @@ class Accordion(QFrame):
         self._body = body
         self._body.setVisible(False)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(10, 4, 10, 8)
+        lay.setContentsMargins(12, 4, 12, 8)
         lay.addWidget(self._header)
         lay.addWidget(self._body)
 

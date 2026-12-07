@@ -92,6 +92,8 @@
   "report.findings": "الاحتمالات:",
   "report.no_findings": "لا احتمالات تتجاوز العتبات.",
   "report.top_processes": "أكبر العمليات:",
+  "report.list_sep": "، ",
+  "report.list_empty": "-",
 
   "finding.need_admin.title": "قراءة ناقصة: تحتاج صلاحيات مدير",
   "finding.need_admin.body": "تعذّرت قراءة قوائم الذاكرة (Standby وFree) أو وسوم التجمّعات لأنها تحتاج صلاحيات مدير، فالتشخيص ناقص. شغّل البرنامج كمدير ليكتمل.",
